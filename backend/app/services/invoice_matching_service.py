@@ -1,0 +1,82 @@
+from backend.app.database import get_connection
+from backend.app.services.matching_engine import evaluate_invoice_line
+
+
+def evaluate_invoice(invoice_id: str) -> dict:
+    """Evaluate an invoice against purchase orders and posted receipts."""
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT
+                    il.invoice_line_id,
+                    pol.item_description,
+                    pol.quantity_ordered,
+                    COALESCE((
+                        SELECT SUM(grl.quantity_received)
+                        FROM goods_receipt_lines grl
+                        JOIN goods_receipts gr
+                          ON gr.receipt_id = grl.receipt_id
+                         AND gr.po_id = grl.po_id
+                        WHERE grl.po_id = pol.po_id
+                          AND grl.po_line_id = pol.po_line_id
+                          AND gr.status = 'POSTED'
+                    ), 0) AS received_quantity,
+                    il.quantity_invoiced,
+                    pol.unit_price AS po_unit_price,
+                    il.unit_price AS invoice_unit_price
+                FROM supplier_invoice_lines il
+                JOIN purchase_order_lines pol
+                  ON il.po_id = pol.po_id
+                 AND il.po_line_id = pol.po_line_id
+                WHERE il.invoice_id = %s
+                ORDER BY il.line_number
+            """, (invoice_id,))
+
+            rows = cur.fetchall()
+
+    if not rows:
+        raise ValueError(f"No invoice lines found for {invoice_id}")
+
+    results = []
+
+    for row in rows:
+        (
+            invoice_line_id,
+            item_description,
+            po_quantity,
+            received_quantity,
+            invoiced_quantity,
+            po_unit_price,
+            invoice_unit_price,
+        ) = row
+
+        match = evaluate_invoice_line(
+            po_quantity=po_quantity,
+            received_quantity=received_quantity,
+            invoiced_quantity=invoiced_quantity,
+            po_unit_price=po_unit_price,
+            invoice_unit_price=invoice_unit_price,
+        )
+
+        results.append({
+            "invoice_line_id": invoice_line_id,
+            "item_description": item_description,
+            "status": match["status"],
+            "exceptions": match["exceptions"],
+            "price_check": match["price_check"],
+            "quantity_check": match["quantity_check"],
+        })
+
+    overall_status = (
+        "BLOCKED"
+        if any(line["status"] == "BLOCKED" for line in results)
+        else "MATCHED"
+    )
+
+    return {
+        "invoice_id": invoice_id,
+        "evaluation_status": overall_status,
+        "line_count": len(results),
+        "lines": results,
+    }
