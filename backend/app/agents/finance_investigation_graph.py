@@ -43,9 +43,13 @@ def generate_ai_explanation(state: FinanceInvestigationState) -> dict:
     explanation = llm.generate(
         question=(
             f"Investigate invoice {state['invoice_id']} using only "
-            "the provided ERP evidence. Explain the invoice status, "
-            "each line-level exception, and the confirmed price or "
-            "receipt discrepancies. Recommend human review actions. "
+            "the provided ERP evidence. Clearly report the stored ERP "
+            "invoice status separately from the matching evaluation "
+            "status. Explain each line-level exception and confirmed "
+            "price or receipt discrepancy. If matching is BLOCKED, "
+            "do not claim the stored invoice status changed to BLOCKED. "
+            "If matching is MATCHED, do not claim approval or payment. "
+            "Recommend human review when exceptions exist. "
             "Do not invent facts or claim to modify records."
         ),
         evidence=evidence,

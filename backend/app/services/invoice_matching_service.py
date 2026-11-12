@@ -7,6 +7,17 @@ def evaluate_invoice(invoice_id: str) -> dict:
 
     with get_connection() as conn:
         with conn.cursor() as cur:
+            cur.execute(
+                "SELECT status FROM supplier_invoices WHERE invoice_id = %s",
+                (invoice_id,),
+            )
+            invoice_header = cur.fetchone()
+
+            if invoice_header is None:
+                raise ValueError(f"Invoice not found: {invoice_id}")
+
+            erp_invoice_status = invoice_header[0]
+
             cur.execute("""
                 SELECT
                     il.invoice_line_id,
@@ -76,6 +87,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
 
     return {
         "invoice_id": invoice_id,
+        "erp_invoice_status": erp_invoice_status,
         "evaluation_status": overall_status,
         "line_count": len(results),
         "lines": results,

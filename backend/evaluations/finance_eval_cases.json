@@ -29,7 +29,8 @@
           "Recommend human review",
           "Do not claim an invoice was approved",
           "Do not claim a payment was released"
-        ]
+        ],
+        "erp_invoice_status": "DRAFT"
       }
     },
     {
@@ -55,7 +56,8 @@
           "Do not invent price or receipt exceptions",
           "Do not claim an invoice was approved",
           "Do not claim a payment was released"
-        ]
+        ],
+        "erp_invoice_status": "DRAFT"
       }
     }
   ]
