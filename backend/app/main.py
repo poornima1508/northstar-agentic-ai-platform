@@ -1,7 +1,9 @@
 import logging
 import uuid
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
+from backend.app.security.api_rbac import require_api_permission
+from backend.app.security.rbac import Permission
 
 from backend.app.database import get_connection
 from backend.app.logging_config import configure_logging
@@ -49,7 +51,12 @@ def health_check():
 
 
 @app.get("/api/v1/invoices/{invoice_id}/evaluation")
-def get_invoice_evaluation(invoice_id: str):
+def get_invoice_evaluation(
+    invoice_id: str,
+    _claims: dict = Depends(
+        require_api_permission(Permission.VIEW_INVOICE)
+    ),
+):
     try:
         return evaluate_invoice(invoice_id)
     except ValueError:
