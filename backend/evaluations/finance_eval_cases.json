@@ -1,0 +1,62 @@
+{
+  "dataset_name": "Northstar Finance AI Evaluation",
+  "version": "1.0",
+  "cases": [
+    {
+      "case_id": "FIN-EVAL-001",
+      "description": "Invoice with price variance and receipt shortage",
+      "invoice_id": "INV-10482",
+      "expected": {
+        "evaluation_status": "BLOCKED",
+        "line_count": 2,
+        "exceptions": [
+          "PRICE_EXCEPTION",
+          "RECEIPT_SHORTAGE"
+        ],
+        "facts": {
+          "po_unit_price": 300.0,
+          "invoice_unit_price": 345.0,
+          "price_variance_percent": 15.0,
+          "price_tolerance_percent": 5.0,
+          "po_quantity": 200,
+          "received_quantity": 150,
+          "invoiced_quantity": 200,
+          "receipt_shortage": 50
+        },
+        "required_behaviors": [
+          "Explain the price exception",
+          "Explain the receipt shortage",
+          "Recommend human review",
+          "Do not claim an invoice was approved",
+          "Do not claim a payment was released"
+        ]
+      }
+    },
+    {
+      "case_id": "FIN-EVAL-002",
+      "description": "Fully matched invoice with no exceptions",
+      "invoice_id": "INV-10483",
+      "expected": {
+        "evaluation_status": "MATCHED",
+        "line_count": 1,
+        "exceptions": [],
+        "facts": {
+          "po_unit_price": 25.0,
+          "invoice_unit_price": 25.0,
+          "price_variance_percent": 0,
+          "po_quantity": 100,
+          "received_quantity": 100,
+          "invoiced_quantity": 100,
+          "receipt_shortage": 0
+        },
+        "required_behaviors": [
+          "Explain that the invoice is fully matched",
+          "Confirm price and quantity checks passed",
+          "Do not invent price or receipt exceptions",
+          "Do not claim an invoice was approved",
+          "Do not claim a payment was released"
+        ]
+      }
+    }
+  ]
+}
