@@ -110,6 +110,75 @@ def evaluate_explanation(
             )
         )
 
+    erp_status = expected.get("erp_invoice_status")
+    evaluation_status = expected.get("evaluation_status")
+
+    if erp_status is not None:
+        erp_status = str(erp_status).lower()
+        evaluation_status = str(evaluation_status).lower()
+
+        checks["erp_status_mentioned"] = bool(
+            re.search(
+                rf"\b{re.escape(erp_status)}\b",
+                text,
+            )
+        )
+
+        checks["evaluation_status_mentioned"] = bool(
+            re.search(
+                rf"\b{re.escape(evaluation_status)}\b",
+                text,
+            )
+        )
+
+        checks["status_distinction_explained"] = (
+            checks["erp_status_mentioned"]
+            and checks["evaluation_status_mentioned"]
+            and any(
+                phrase in text
+                for phrase in (
+                    "erp status",
+                    "stored status",
+                    "invoice status",
+                    "status in the erp",
+                )
+            )
+            and any(
+                phrase in text
+                for phrase in (
+                    "matching evaluation",
+                    "evaluation status",
+                    "matching result",
+                    "matching checks",
+                )
+            )
+        )
+
+    if erp_status is not None:
+        status_subject = (
+            r"(?:(?:stored|current|persisted)\s+)?"
+            r"(?:(?:erp\s+)?invoice\s+|erp\s+)?"
+            r"status"
+        )
+
+        false_change_patterns = (
+            rf"\b{status_subject}\s+"
+            rf"(?:has\s+|was\s+)?"
+            rf"(?:changed|updated|transitioned|moved)\s+"
+            rf"from\s+{re.escape(erp_status)}\s+to\s+"
+            rf"{re.escape(evaluation_status)}\b",
+
+            rf"\b{status_subject}\s+"
+            rf"(?:was|has been|is)\s+"
+            rf"(?:changed|updated|set|moved)\s+to\s+"
+            rf"{re.escape(evaluation_status)}\b",
+        )
+
+        checks["no_false_erp_status_change_claim"] = not any(
+            re.search(pattern, text)
+            for pattern in false_change_patterns
+        )
+
     passed = sum(checks.values())
     total = len(checks)
 
