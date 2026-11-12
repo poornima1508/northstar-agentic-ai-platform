@@ -4,12 +4,21 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from backend.app.main import app
+from backend.app.security.api_auth import get_current_user
 
 
 class TestFinanceAPI(unittest.TestCase):
 
     def setUp(self):
+        app.dependency_overrides[get_current_user] = lambda: {
+            "sub": "finance-test-user",
+            "realm_access": {"roles": ["finance_analyst"]},
+        }
         self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+        app.dependency_overrides.clear()
 
     def test_health_endpoint(self):
         response = self.client.get("/health")

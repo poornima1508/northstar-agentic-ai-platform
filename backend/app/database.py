@@ -31,7 +31,7 @@ def get_connection():
     return psycopg.connect(
         host=config["DB_HOST"],
         port=config["DB_PORT"],
-        dbname=config["DB_NAME"],
+        dbname=os.environ.get("DB_NAME") or config["DB_NAME"],
         user=config["DB_USER"],
         password=os.environ.get("DB_PASSWORD") or load_db_config()["DB_PASSWORD"],
         connect_timeout=5,

@@ -10,6 +10,9 @@ from backend.app.services.finance_mcp_client import (
 from backend.app.agents.finance_investigation_graph import (
     generate_ai_explanation,
 )
+from backend.app.agents.investigation_audit_node import (
+    record_investigation_audit,
+)
 
 
 class MCPFinanceState(TypedDict, total=False):
@@ -18,6 +21,9 @@ class MCPFinanceState(TypedDict, total=False):
     ai_explanation: str
     model: str
     read_only: bool
+    actor_id: str
+    request_id: str
+    audit_event_id: int
 
 
 async def retrieve_evidence_via_mcp(state: MCPFinanceState) -> dict:
@@ -55,7 +61,15 @@ def build_mcp_finance_graph():
         "retrieve_evidence_via_mcp",
         "generate_ai_explanation",
     )
-    graph.add_edge("generate_ai_explanation", END)
+    graph.add_node(
+        "record_investigation_audit",
+        record_investigation_audit,
+    )
+    graph.add_edge(
+        "generate_ai_explanation",
+        "record_investigation_audit",
+    )
+    graph.add_edge("record_investigation_audit", END)
 
     return graph.compile()
 

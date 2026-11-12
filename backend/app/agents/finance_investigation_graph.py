@@ -7,6 +7,7 @@ from langgraph.graph import END, START, StateGraph
 
 from backend.app.tools.invoice_tools import get_invoice_evaluation
 from backend.app.services.llm_service import LLMService
+from backend.app.agents.investigation_audit_node import record_investigation_audit
 
 
 class FinanceInvestigationState(TypedDict, total=False):
@@ -15,6 +16,9 @@ class FinanceInvestigationState(TypedDict, total=False):
     ai_explanation: str
     model: str
     read_only: bool
+    actor_id: str
+    request_id: str
+    audit_event_id: int
 
 
 def retrieve_erp_evidence(state: FinanceInvestigationState) -> dict:
@@ -68,10 +72,12 @@ def build_finance_investigation_graph():
 
     graph.add_node("retrieve_erp_evidence", retrieve_erp_evidence)
     graph.add_node("generate_ai_explanation", generate_ai_explanation)
+    graph.add_node("record_investigation_audit", record_investigation_audit)
 
     graph.add_edge(START, "retrieve_erp_evidence")
     graph.add_edge("retrieve_erp_evidence", "generate_ai_explanation")
-    graph.add_edge("generate_ai_explanation", END)
+    graph.add_edge("generate_ai_explanation", "record_investigation_audit")
+    graph.add_edge("record_investigation_audit", END)
 
     return graph.compile()
 
