@@ -21,11 +21,15 @@ def get_jwt_authenticator() -> JWTAuthenticator:
     issuer = os.environ.get("NORTHSTAR_OIDC_ISSUER", "")
     audience = os.environ.get("NORTHSTAR_OIDC_AUDIENCE", "")
     jwks_url = os.environ.get("NORTHSTAR_OIDC_JWKS_URL", "")
+    allow_local_http = (
+        os.environ.get("NORTHSTAR_OIDC_ALLOW_LOCAL_HTTP", "") == "true"
+    )
 
     return JWTAuthenticator(
         issuer=issuer,
         audience=audience,
         jwks_url=jwks_url,
+        allow_local_http=allow_local_http,
     )
 
 
