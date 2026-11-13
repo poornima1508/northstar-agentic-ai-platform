@@ -31,6 +31,20 @@ def get_connection():
     override_user = os.environ.get("DB_USER")
     override_password = os.environ.get("DB_PASSWORD")
 
+    if os.environ.get("NORTHSTAR_ENV") == "production":
+        if not override_user or not override_password or not os.environ.get("DB_NAME"):
+            raise ValueError(
+                "Production requires explicit DB_USER, DB_PASSWORD, and DB_NAME"
+            )
+        if override_user == "northstar_admin":
+            raise ValueError(
+                "Administrator database credentials are forbidden in production"
+            )
+        if override_user != "northstar_api_login":
+            raise ValueError(
+                "Production requires the approved restricted API database account"
+            )
+
     if override_user and not override_password:
         raise ValueError(
             "DB_PASSWORD must be provided when DB_USER is overridden"
