@@ -8,6 +8,8 @@
 -- Controlled approval decisions with atomic audit recording.
 -- Apply only after reviewing execution privileges and identity trust.
 
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.record_approval_decision(
     p_approval_id BIGINT,
     p_decided_by TEXT,
@@ -96,10 +98,17 @@ BEGIN
 END;
 $$;
 
--- PostgreSQL grants EXECUTE on new functions to PUBLIC by default.
+-- Revoke default PUBLIC execution before changing ownership.
 REVOKE ALL ON FUNCTION public.record_approval_decision(
     BIGINT, TEXT, TEXT, TEXT
 ) FROM PUBLIC;
 
+-- Assign ownership to the restricted non-superuser role.
+ALTER FUNCTION public.record_approval_decision(
+    BIGINT, TEXT, TEXT, TEXT
+) OWNER TO northstar_approval_owner;
+
 -- Execution is intentionally not granted to northstar_app.
 -- Authenticated identity and authorization must be secured first.
+
+COMMIT;

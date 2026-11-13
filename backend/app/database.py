@@ -28,11 +28,19 @@ def get_connection():
     """Create a PostgreSQL connection using local configuration."""
     config = load_db_config()
 
+    override_user = os.environ.get("DB_USER")
+    override_password = os.environ.get("DB_PASSWORD")
+
+    if override_user and not override_password:
+        raise ValueError(
+            "DB_PASSWORD must be provided when DB_USER is overridden"
+        )
+
     return psycopg.connect(
         host=config["DB_HOST"],
         port=config["DB_PORT"],
         dbname=os.environ.get("DB_NAME") or config["DB_NAME"],
-        user=os.environ.get("DB_USER") or config["DB_USER"],
-        password=os.environ.get("DB_PASSWORD") or load_db_config()["DB_PASSWORD"],
+        user=override_user or config["DB_USER"],
+        password=override_password or config["DB_PASSWORD"],
         connect_timeout=5,
     )
