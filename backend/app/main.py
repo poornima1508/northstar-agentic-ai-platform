@@ -8,7 +8,7 @@ from backend.app.security.rbac import Permission
 from backend.app.database import get_connection
 from backend.app.logging_config import configure_logging
 from backend.app.services.invoice_matching_service import evaluate_invoice
-from backend.app.services.approval_service import create_approval_request, decide_approval_request
+from backend.app.services.approval_service import create_approval_request
 from backend.app.services.approval_api_models import ApprovalCreationRequest, ApprovalDecisionRequest
 
 
@@ -100,42 +100,6 @@ def create_approval_request_endpoint(
             detail="Invalid approval request",
         )
 
-@app.post("/api/v1/approvals/{approval_id}/decision")
-def submit_approval_decision(
-    approval_id: int,
-    decision: ApprovalDecisionRequest,
-    claims: dict = Depends(
-        require_api_permission(Permission.APPROVE_ACTION)
-    ),
-):
-    """Record a decision using a verified Keycloak identity."""
-
-    approver_id = claims.get("sub")
-
-    if not isinstance(approver_id, str) or not approver_id.strip():
-        raise HTTPException(
-            status_code=401,
-            detail="Authenticated user identity is missing",
-        )
-
-    try:
-        return decide_approval_request(
-            approval_id=approval_id,
-            decided_by=approver_id,
-            actor_role="finance_approver",
-            decision_status=decision.decision_status,
-            reason=decision.reason,
-        )
-    except PermissionError:
-        raise HTTPException(
-            status_code=403,
-            detail="Insufficient permissions",
-        )
-    except ValueError as error:
-        raise HTTPException(
-            status_code=409,
-            detail=str(error),
-        )
 
 @app.get("/ready")
 def readiness_check():
