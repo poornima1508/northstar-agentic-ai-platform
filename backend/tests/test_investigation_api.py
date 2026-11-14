@@ -130,5 +130,32 @@ class InvestigationAPITests(unittest.TestCase):
         )
 
 
+    @patch(
+        "backend.app.agents.mcp_finance_investigation_graph."
+        "mcp_finance_graph.ainvoke",
+        new_callable=AsyncMock,
+    )
+    def test_audit_database_failure_returns_safe_503(self, mock_invoke):
+        self.set_user(["finance_analyst"], "analyst-123")
+
+        mock_invoke.side_effect = RuntimeError(
+            "Audit database unavailable: SECRET_DB_DETAIL"
+        )
+
+        response = TestClient(
+            app,
+            raise_server_exceptions=False,
+        ).post(ENDPOINT)
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.json()["detail"],
+            "Investigation service temporarily unavailable",
+        )
+        self.assertNotIn("SECRET_DB_DETAIL", response.text)
+        self.assertNotIn("audit_event_id", response.json())
+        mock_invoke.assert_awaited_once()
+
+
 if __name__ == "__main__":
     unittest.main()
