@@ -1,0 +1,15 @@
+# Northstar Finance Intelligence
+# Application dependencies
+fastapi==0.162.4
+uvicorn==0.54.0
+fastmcp==4.1.8
+langgraph==1.2.20
+ollama==0.6.3
+psycopg[binary]==3.3.8
+PyJWT==2.15.1
+pydantic==2.14.3
+python-dotenv==1.2.4
+httpx==0.28.1
+
+# Testing dependencies
+pytest==9.2.0
