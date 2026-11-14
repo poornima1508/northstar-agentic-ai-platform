@@ -21,7 +21,7 @@ def record_investigation_audit(state: dict) -> dict:
         invoice_id=invoice_id,
         event_type="INVESTIGATION_COMPLETED",
         actor_id=state.get("actor_id", "northstar-finance-agent"),
-        actor_type="AI_AGENT",
+        actor_type=state.get("actor_type", "AI_AGENT"),
         request_id=state.get("request_id"),
         event_data={
             "erp_invoice_status": evaluation.get("erp_invoice_status"),

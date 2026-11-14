@@ -84,5 +84,29 @@ class TestInvestigationAuditNode(unittest.TestCase):
             record_investigation_audit(self.state)
 
 
+    @patch(
+        "backend.app.agents.investigation_audit_node.record_audit_event"
+    )
+    def test_authenticated_user_attribution(self, mock_record):
+        self.state["actor_id"] = "keycloak-user-123"
+        self.state["actor_type"] = "USER"
+
+        mock_record.return_value = {"event_id": 105}
+
+        result = record_investigation_audit(self.state)
+
+        self.assertEqual(result["audit_event_id"], 105)
+
+        kwargs = mock_record.call_args.kwargs
+
+        self.assertEqual(kwargs["actor_id"], "keycloak-user-123")
+        self.assertEqual(kwargs["actor_type"], "USER")
+        self.assertEqual(kwargs["request_id"], "req-test-001")
+        self.assertEqual(
+            kwargs["event_data"]["model"],
+            "qwen3:4b-q4_K_M",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
