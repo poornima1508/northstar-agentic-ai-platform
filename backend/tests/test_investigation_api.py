@@ -23,16 +23,28 @@ class InvestigationAPITests(unittest.TestCase):
             "realm_access": {"roles": roles},
         }
 
-    def test_unauthenticated_request_rejected(self):
+    @patch(
+        "backend.app.agents.mcp_finance_investigation_graph."
+        "mcp_finance_graph.ainvoke",
+        new_callable=AsyncMock,
+    )
+    def test_unauthenticated_request_rejected(self, mock_invoke):
         response = TestClient(app).post(ENDPOINT)
         self.assertEqual(response.status_code, 401)
+        mock_invoke.assert_not_awaited()
 
-    def test_user_without_permission_rejected(self):
+    @patch(
+        "backend.app.agents.mcp_finance_investigation_graph."
+        "mcp_finance_graph.ainvoke",
+        new_callable=AsyncMock,
+    )
+    def test_user_without_permission_rejected(self, mock_invoke):
         self.set_user([])
 
         response = TestClient(app).post(ENDPOINT)
 
         self.assertEqual(response.status_code, 403)
+        mock_invoke.assert_not_awaited()
 
     @patch(
         "backend.app.agents.mcp_finance_investigation_graph."
