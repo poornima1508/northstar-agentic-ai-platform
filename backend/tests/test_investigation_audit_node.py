@@ -52,6 +52,12 @@ class TestInvestigationAuditNode(unittest.TestCase):
             "BLOCKED",
         )
 
+        self.assertEqual(
+            kwargs["event_data"]["model"],
+            "qwen3:4b-q4_K_M",
+        )
+        self.assertIs(kwargs["event_data"]["read_only"], True)
+
     @patch(
         "backend.app.agents.investigation_audit_node.record_audit_event"
     )
