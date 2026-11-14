@@ -12,3 +12,8 @@ __pycache__/
 
 # macOS metadata
 .DS_Store
+
+.approval_executor_password
+
+# Local database credentials
+.api_login_password

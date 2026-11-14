@@ -28,7 +28,7 @@ class ProductionDatabaseConfigTests(unittest.TestCase):
             "NORTHSTAR_ENV": "production",
             "DB_USER": "northstar_admin",
             "DB_PASSWORD": "test-only-placeholder",
-            "DB_NAME": "northstar_finance_test",
+            "DB_NAME": "northstar_finance",
         }):
             with patch("backend.app.database.psycopg.connect") as connect:
                 with self.assertRaisesRegex(
@@ -42,7 +42,7 @@ class ProductionDatabaseConfigTests(unittest.TestCase):
             "NORTHSTAR_ENV": "production",
             "DB_USER": "northstar_api_login",
             "DB_PASSWORD": "test-only-placeholder",
-            "DB_NAME": "northstar_finance_test",
+            "DB_NAME": "northstar_finance",
         }):
             with patch("backend.app.database.psycopg.connect") as connect:
                 get_connection()
@@ -51,18 +51,33 @@ class ProductionDatabaseConfigTests(unittest.TestCase):
                 settings = connect.call_args.kwargs
 
                 self.assertEqual(settings["user"], "northstar_api_login")
-                self.assertEqual(settings["dbname"], "northstar_finance_test")
+                self.assertEqual(settings["dbname"], "northstar_finance")
                 self.assertEqual(
                     settings["password"], "test-only-placeholder"
                 )
 
+
+
+    def test_test_database_rejected_in_production(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "production",
+            "DB_USER": "northstar_api_login",
+            "DB_PASSWORD": "test-only-placeholder",
+            "DB_NAME": "northstar_finance_test",
+        }):
+            with patch("backend.app.database.psycopg.connect") as connect:
+                with self.assertRaisesRegex(
+                    ValueError, "approved database northstar_finance"
+                ):
+                    get_connection()
+                connect.assert_not_called()
 
     def test_unexpected_database_account_rejected(self):
         with patch.dict(os.environ, {
             "NORTHSTAR_ENV": "production",
             "DB_USER": "unexpected_database_user",
             "DB_PASSWORD": "test-only-placeholder",
-            "DB_NAME": "northstar_finance_test",
+            "DB_NAME": "northstar_finance",
         }):
             with patch("backend.app.database.psycopg.connect") as connect:
                 with self.assertRaisesRegex(

@@ -34,6 +34,11 @@ GRANT INSERT
 ON public.invoice_audit_events
 TO northstar_api_login, northstar_approval_owner;
 
+-- Allow INSERT ... RETURNING without granting full-table SELECT.
+GRANT SELECT (event_id, created_at)
+ON public.invoice_audit_events
+TO northstar_api_login;
+
 GRANT USAGE
 ON SEQUENCE public.invoice_approval_requests_approval_id_seq
 TO northstar_api_login;

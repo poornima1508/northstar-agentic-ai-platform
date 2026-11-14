@@ -36,6 +36,11 @@ def get_connection():
             raise ValueError(
                 "Production requires explicit DB_USER, DB_PASSWORD, and DB_NAME"
             )
+        if os.environ.get("DB_NAME") != "northstar_finance":
+            raise ValueError(
+                "Production requires the approved database northstar_finance"
+            )
+
         if override_user == "northstar_admin":
             raise ValueError(
                 "Administrator database credentials are forbidden in production"
