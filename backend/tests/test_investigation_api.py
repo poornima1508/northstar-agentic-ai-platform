@@ -155,6 +155,10 @@ class InvestigationAPITests(unittest.TestCase):
         self.assertNotIn("SECRET_DB_DETAIL", response.text)
         self.assertNotIn("audit_event_id", response.json())
         mock_invoke.assert_awaited_once()
+        state = mock_invoke.await_args.args[0]
+        request_id = response.headers["X-Request-ID"]
+        self.assertTrue(request_id)
+        self.assertEqual(state["request_id"], request_id)
 
 
 if __name__ == "__main__":
