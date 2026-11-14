@@ -25,6 +25,7 @@ app = FastAPI(
 @app.middleware("http")
 async def request_id_middleware(request: Request, call_next):
     request_id = str(uuid.uuid4())
+    request.state.request_id = request_id
 
     response = await call_next(request)
 
@@ -121,3 +122,62 @@ def readiness_check():
             status_code=503,
             detail="Database unavailable",
         )
+
+
+@app.post("/api/v1/invoices/{invoice_id}/investigations")
+async def run_invoice_investigation(
+    invoice_id: str,
+    request: Request,
+    claims: dict = Depends(
+        require_api_permission(Permission.RUN_INVESTIGATION)
+    ),
+):
+    """Run an authenticated, audited finance AI investigation."""
+
+    from backend.app.agents.mcp_finance_investigation_graph import (
+        mcp_finance_graph,
+    )
+
+    actor_id = claims.get("sub")
+
+    if not isinstance(actor_id, str) or not actor_id.strip():
+        raise HTTPException(
+            status_code=401,
+            detail="Authenticated user identity is missing",
+        )
+
+    invoice_id = invoice_id.strip()
+
+    if not invoice_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Invoice ID is required",
+        )
+
+    request_id = request.state.request_id
+
+    try:
+        result = await mcp_finance_graph.ainvoke({
+            "invoice_id": invoice_id,
+            "actor_id": actor_id.strip(), "actor_type": "USER",
+            "request_id": request_id,
+        })
+    except Exception:
+        logger.error(
+            "Investigation workflow failed",
+            extra={"request_id": request_id},
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="Investigation service temporarily unavailable",
+        ) from None
+
+    return {
+        "invoice_id": result["invoice_id"],
+        "evaluation": result["evaluation"],
+        "ai_explanation": result["ai_explanation"],
+        "model": result["model"],
+        "read_only": result["read_only"],
+        "audit_event_id": result["audit_event_id"],
+        "request_id": request_id,
+    }
