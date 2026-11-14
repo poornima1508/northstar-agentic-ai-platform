@@ -22,6 +22,7 @@ class MCPFinanceState(TypedDict, total=False):
     model: str
     read_only: bool
     actor_id: str
+    actor_type: str
     request_id: str
     audit_event_id: int
 
