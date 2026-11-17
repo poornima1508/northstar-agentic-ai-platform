@@ -1,0 +1,58 @@
+
+export type InvoiceLineStatus = 'MATCHED' | 'BLOCKED'
+
+export type InvoiceEvaluationStatus = 'MATCHED' | 'BLOCKED'
+
+export type PriceCheckStatus = 'PASS' | 'PRICE_EXCEPTION'
+
+export type QuantityCheckStatus =
+  | 'PASS'
+  | 'OVER_INVOICED'
+  | 'RECEIPT_SHORTAGE'
+
+export interface PriceCheck {
+  po_unit_price: number
+  invoice_unit_price: number
+  price_difference: number
+  variance_percent: number
+  tolerance_percent: number
+  exceeds_tolerance: boolean
+  status: PriceCheckStatus
+}
+
+export interface QuantityCheck {
+  po_quantity: number
+  received_quantity: number
+  invoiced_quantity: number
+  missing_receipt_quantity: number
+  exceeds_ordered: boolean
+  exceeds_received: boolean
+  status: QuantityCheckStatus
+}
+
+export interface InvoiceLineEvaluation {
+  invoice_line_id: string | number
+  item_description: string
+  status: InvoiceLineStatus
+  exceptions: string[]
+  price_check: PriceCheck
+  quantity_check: QuantityCheck
+}
+
+export interface InvoiceEvaluation {
+  invoice_id: string
+  erp_invoice_status: string
+  evaluation_status: InvoiceEvaluationStatus
+  line_count: number
+  lines: InvoiceLineEvaluation[]
+}
+
+export interface InvestigationResponse {
+  invoice_id: string
+  evaluation: InvoiceEvaluation
+  ai_explanation: string
+  model: string
+  read_only: boolean
+  audit_event_id: number
+  request_id: string
+}
