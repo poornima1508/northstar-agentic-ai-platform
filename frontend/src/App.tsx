@@ -3,11 +3,15 @@ import { useEffect, useState } from 'react'
 import Sidebar, { type Page } from './components/Sidebar'
 import FinanceDashboard from './pages/FinanceDashboard'
 import InvoiceInvestigation from './pages/InvoiceInvestigation'
+import InvoicesWorkspace from './pages/InvoicesWorkspace'
 import keycloak from './auth/keycloak'
 import { initializeAuth } from './auth/initializeAuth'
 
 function App() {
   const [activePage, setActivePage] = useState<Page>('Dashboard')
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | undefined>(
+    undefined,
+  )
   const [authenticated, setAuthenticated] = useState(false)
   const [loading, setLoading] = useState(true)
   const [authError, setAuthError] = useState(false)
@@ -92,8 +96,18 @@ function App() {
       <main className="min-w-0 flex-1 p-8">
         {activePage === 'Dashboard' ? (
           <FinanceDashboard />
+        ) : activePage === 'Invoices' ? (
+          <InvoicesWorkspace
+            onInvestigate={(invoiceId) => {
+              setSelectedInvoiceId(invoiceId)
+              setActivePage('AI Investigations')
+            }}
+          />
         ) : (
-          <InvoiceInvestigation />
+          <InvoiceInvestigation
+            key={selectedInvoiceId ?? 'manual'}
+            selectedInvoiceId={selectedInvoiceId}
+          />
         )}
       </main>
     </div>

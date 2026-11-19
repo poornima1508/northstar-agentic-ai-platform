@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-export type Page = 'Dashboard' | 'AI Investigations'
+export type Page = 'Dashboard' | 'Invoices' | 'AI Investigations'
 
 type SidebarProps = {
   activePage: Page
@@ -18,7 +18,7 @@ type SidebarProps = {
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard, enabled: true },
-  { label: 'Invoices', icon: FileText, enabled: false },
+  { label: 'Invoices', icon: FileText, enabled: true },
   { label: 'AI Investigations', icon: BrainCircuit, enabled: true },
   { label: 'Approvals', icon: ClipboardCheck, enabled: false },
   { label: 'Audit History', icon: History, enabled: false },
