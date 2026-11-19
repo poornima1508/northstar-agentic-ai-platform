@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Search,
   BrainCircuit,
@@ -13,8 +13,24 @@ import remarkGfm from 'remark-gfm'
 import { investigateInvoice } from '../services/investigationApi'
 import type { InvestigationResponse } from '../types/investigation'
 
-export default function InvoiceInvestigation() {
-  const [invoiceId, setInvoiceId] = useState('INV-10482')
+type InvoiceInvestigationProps = {
+  selectedInvoiceId?: string
+}
+
+export default function InvoiceInvestigation({
+  selectedInvoiceId,
+}: InvoiceInvestigationProps) {
+  const [invoiceId, setInvoiceId] = useState(
+    selectedInvoiceId ?? 'INV-10482'
+  )
+
+  useEffect(() => {
+    if (selectedInvoiceId) {
+      setInvoiceId(selectedInvoiceId)
+      setInvestigation(null)
+      setError(null)
+    }
+  }, [selectedInvoiceId])
 
   const [investigation, setInvestigation] =
     useState<InvestigationResponse | null>(null)

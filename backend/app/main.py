@@ -8,6 +8,7 @@ from backend.app.security.rbac import Permission
 from backend.app.database import get_connection
 from backend.app.logging_config import configure_logging
 from backend.app.services.invoice_matching_service import evaluate_invoice
+from backend.app.services.invoice_list_service import list_invoices
 from backend.app.services.approval_service import create_approval_request
 from backend.app.services.approval_api_models import ApprovalCreationRequest, ApprovalDecisionRequest
 
@@ -51,6 +52,31 @@ def health_check():
         "service": "northstar-finance-api",
         "version": "0.1.0",
     }
+
+
+
+@app.get("/api/v1/invoices")
+def get_invoices(
+    limit: int = 20,
+    offset: int = 0,
+    _claims: dict = Depends(
+        require_api_permission(Permission.VIEW_INVOICE)
+    ),
+):
+    """Return a paginated list of invoices for authorized users."""
+    if not 1 <= limit <= 100:
+        raise HTTPException(
+            status_code=422,
+            detail="limit must be between 1 and 100",
+        )
+
+    if offset < 0:
+        raise HTTPException(
+            status_code=422,
+            detail="offset must be non-negative",
+        )
+
+    return list_invoices(limit=limit, offset=offset)
 
 
 @app.get("/api/v1/invoices/{invoice_id}/evaluation")
