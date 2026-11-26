@@ -1,6 +1,7 @@
 """Transactional approval decisions for the isolated executor."""
 
 from backend.app.approval_database import get_approval_connection
+from backend.app.services.approval_limit_policy import validate_ap_manager_approval
 from backend.app.security.rbac import Permission, has_permission
 from backend.app.services.approval_workflow import (
     ApprovalDecision,
@@ -79,6 +80,32 @@ def execute_approval_decision(
             if request.requested_by == approver_id:
                 raise PermissionError(
                     "Requesters cannot approve their own requests."
+                )
+
+            if status == ApprovalStatus.APPROVED:
+                cursor.execute(
+                    """
+                    SELECT total_amount, currency_code
+                    FROM public.supplier_invoices
+                    WHERE invoice_id = %s
+                    """,
+                    (request.invoice_id,),
+                )
+                invoice = cursor.fetchone()
+
+                if invoice is None:
+                    raise ValueError("Invoice not found.")
+
+                amount, currency = invoice
+
+                if currency is None or currency.strip() != "USD":
+                    raise PermissionError(
+                        "AP Manager approval requires a USD invoice."
+                    )
+
+                validate_ap_manager_approval(
+                    amount,
+                    status.value,
                 )
 
             cursor.execute(

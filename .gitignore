@@ -17,3 +17,22 @@ __pycache__/
 
 # Local database credentials
 .api_login_password
+
+# Node.js dependencies and frontend builds
+node_modules/
+dist/
+
+# Local database backups
+*.dump
+*.sql.gz
+
+# Temporary source-code backups
+*.bak
+*.backup
+*.before-blocked
+
+# Test and build caches
+.pytest_cache/
+.coverage
+coverage/
+.vite/

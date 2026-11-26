@@ -18,6 +18,7 @@ class ApprovalSeparationOfDutiesTests(unittest.TestCase):
             "REVIEW_EXCEPTION",
             requester,
             "PENDING_APPROVAL",
+            "EXCEPTION_REVIEW",
         )
 
         connection = MagicMock()

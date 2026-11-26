@@ -14,6 +14,7 @@ class Permission(StrEnum):
     RUN_INVESTIGATION = "run_investigation"
     VIEW_AUDIT_HISTORY = "view_audit_history"
     APPROVE_ACTION = "approve_action"
+    AUTHORIZE_FINANCIAL_ACTION = "authorize_financial_action"
     MANAGE_ROLES = "manage_roles"
 
 
