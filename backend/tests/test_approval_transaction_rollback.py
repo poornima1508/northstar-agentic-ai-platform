@@ -20,6 +20,7 @@ class ApprovalTransactionRollbackTests(unittest.TestCase):
                 "REVIEW_EXCEPTION",
                 "requester-123",
                 "PENDING_APPROVAL",
+                "EXCEPTION_REVIEW",
             ),
             (
                 99,

@@ -7,27 +7,30 @@ import {
   History,
   Settings,
   ShieldCheck,
+  LogOut,
 } from 'lucide-react'
 
-export type Page = 'Dashboard' | 'Invoices' | 'AI Investigations'
+export type Page = 'Dashboard' | 'Invoices' | 'AI Investigations' | 'Approvals' | 'Audit History'
 
 type SidebarProps = {
   activePage: Page
   onNavigate: (page: Page) => void
+  onSignOut: () => void
 }
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard, enabled: true },
   { label: 'Invoices', icon: FileText, enabled: true },
   { label: 'AI Investigations', icon: BrainCircuit, enabled: true },
-  { label: 'Approvals', icon: ClipboardCheck, enabled: false },
-  { label: 'Audit History', icon: History, enabled: false },
+  { label: 'Approvals', icon: ClipboardCheck, enabled: true },
+  { label: 'Audit History', icon: History, enabled: true },
   { label: 'Settings', icon: Settings, enabled: false },
 ] as const
 
 export default function Sidebar({
   activePage,
   onNavigate,
+  onSignOut,
 }: SidebarProps) {
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col bg-slate-950 p-5 text-white">
@@ -73,6 +76,14 @@ export default function Sidebar({
       </nav>
 
       <div className="mt-auto border-t border-slate-800 pt-5">
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="mb-5 flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
+        >
+          <LogOut size={19} />
+          Sign Out
+        </button>
         <p className="text-xs text-slate-400">
           Northstar Global Manufacturing
         </p>

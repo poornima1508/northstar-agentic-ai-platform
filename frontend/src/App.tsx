@@ -4,6 +4,8 @@ import Sidebar, { type Page } from './components/Sidebar'
 import FinanceDashboard from './pages/FinanceDashboard'
 import InvoiceInvestigation from './pages/InvoiceInvestigation'
 import InvoicesWorkspace from './pages/InvoicesWorkspace'
+import ApprovalsWorkspace from './pages/ApprovalsWorkspace'
+import AuditHistoryWorkspace from './pages/AuditHistoryWorkspace'
 import keycloak from './auth/keycloak'
 import { initializeAuth } from './auth/initializeAuth'
 
@@ -91,6 +93,11 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
+        onSignOut={() => {
+          void keycloak.logout({
+            redirectUri: window.location.origin + '/',
+          })
+        }}
       />
 
       <main className="min-w-0 flex-1 p-8">
@@ -103,6 +110,10 @@ function App() {
               setActivePage('AI Investigations')
             }}
           />
+        ) : activePage === 'Approvals' ? (
+          <ApprovalsWorkspace />
+        ) : activePage === 'Audit History' ? (
+          <AuditHistoryWorkspace />
         ) : (
           <InvoiceInvestigation
             key={selectedInvoiceId ?? 'manual'}

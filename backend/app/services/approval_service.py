@@ -107,7 +107,7 @@ def decide_approval_request(
             cursor.execute(
                 """
                 SELECT approval_id, invoice_id, proposed_action,
-                       requested_by, status
+                       requested_by, status, action_type
                 FROM public.invoice_approval_requests
                 WHERE approval_id = %s
                 FOR UPDATE
@@ -140,6 +140,13 @@ def decide_approval_request(
                 raise PermissionError(
                     "Separation of duties violation: "
                     "requester cannot approve or reject their own request."
+                )
+
+            action_type = row[5]
+
+            if action_type != "EXCEPTION_REVIEW":
+                raise PermissionError(
+                    "Financial authorization is not enabled."
                 )
 
 

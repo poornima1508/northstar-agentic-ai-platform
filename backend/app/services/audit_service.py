@@ -135,3 +135,66 @@ def insert_audit_event_in_transaction(
         "request_id": request_id,
         "created_at": created_at.isoformat(),
     }
+
+def list_user_audit_events(
+    actor_id: str,
+    invoice_id: str | None = None,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[dict]:
+    """List audit events directly attributed to one authenticated user."""
+
+    if not isinstance(actor_id, str) or not actor_id.strip():
+        raise ValueError("Authenticated actor identity is required.")
+
+    if not 1 <= limit <= 100 or offset < 0:
+        raise ValueError("Invalid pagination parameters.")
+
+    if invoice_id is not None:
+        if not isinstance(invoice_id, str) or not invoice_id.strip():
+            raise ValueError("Invoice ID must be non-empty.")
+
+    conditions = ["actor_type = %s", "actor_id = %s"]
+    parameters = ["USER", actor_id.strip()]
+
+    if invoice_id is not None:
+        conditions.append("invoice_id = %s")
+        parameters.append(invoice_id.strip())
+
+    where_clause = " AND ".join(conditions)
+
+    query = f"""
+        SELECT
+            event_id,
+            invoice_id,
+            event_type,
+            actor_id,
+            actor_type,
+            request_id,
+            event_data,
+            created_at
+        FROM public.invoice_audit_events
+        WHERE {where_clause}
+        ORDER BY created_at DESC, event_id DESC
+        LIMIT %s OFFSET %s
+    """
+
+    parameters.extend([limit, offset])
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, tuple(parameters))
+            rows = cursor.fetchall()
+
+    columns = (
+        "event_id",
+        "invoice_id",
+        "event_type",
+        "actor_id",
+        "actor_type",
+        "request_id",
+        "event_data",
+        "created_at",
+    )
+
+    return [dict(zip(columns, row)) for row in rows]

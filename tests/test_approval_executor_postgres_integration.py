@@ -35,11 +35,25 @@ def test_approval_service_uses_restricted_role_and_rolls_back():
     @contextmanager
     def rollback_connection():
         connection = get_approval_connection()
+
+        class RollbackOnlyConnection:
+            def __enter__(self):
+                return connection
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                connection.rollback()
+                connection.close()
+                return False
+
+            def cursor(self, *args, **kwargs):
+                return connection.cursor(*args, **kwargs)
+
         try:
-            yield connection
+            yield RollbackOnlyConnection()
         finally:
-            connection.rollback()
-            connection.close()
+            if not connection.closed:
+                connection.rollback()
+                connection.close()
 
     # Find a pending request using the administrator inspection connection.
     with get_connection() as connection:
@@ -48,6 +62,7 @@ def test_approval_service_uses_restricted_role_and_rolls_back():
                 SELECT approval_id, requested_by
                 FROM public.invoice_approval_requests
                 WHERE status = 'PENDING_APPROVAL'
+                  AND invoice_id = 'INV-10483'
                 ORDER BY approval_id
                 LIMIT 1
             """)
