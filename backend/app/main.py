@@ -192,6 +192,7 @@ def get_approval_requests(
 @app.post("/api/v1/approvals", status_code=201)
 def create_approval_request_endpoint(
     request: ApprovalCreationRequest,
+    http_request: Request,
     claims: dict = Depends(
         require_api_permission(Permission.RUN_INVESTIGATION)
     ),
@@ -236,6 +237,7 @@ def create_approval_request_endpoint(
             invoice_id=request.invoice_id,
             proposed_action=request.proposed_action,
             requested_by=requester_id,
+            request_id=http_request.state.request_id,
         )
     except ValueError:
         raise HTTPException(
@@ -254,6 +256,7 @@ def create_approval_request_endpoint(
 def record_exception_review_decision(
     approval_id: int,
     request: ApprovalDecisionRequest,
+    http_request: Request,
     claims: dict = Depends(
         require_api_permission(Permission.APPROVE_ACTION)
     ),
@@ -292,6 +295,7 @@ def record_exception_review_decision(
             actor_role=approving_roles[0],
             decision_status=request.decision_status,
             reason=request.reason.strip(),
+            request_id=http_request.state.request_id,
         )
 
     except PermissionError:

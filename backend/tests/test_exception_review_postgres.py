@@ -31,7 +31,7 @@ def test_create_exception_review_request_rolls_back():
             assert approval[3] == "EXCEPTION_REVIEW"
 
             cursor.execute("""
-                SELECT event_type, actor_id, actor_type, event_data
+                SELECT event_type, actor_id, actor_type, event_data, request_id
                 FROM public.invoice_audit_events
                 WHERE invoice_id = %s
                   AND event_type = %s
@@ -49,6 +49,7 @@ def test_create_exception_review_request_rolls_back():
             assert audit[1] == "integration-test-requester"
             assert audit[2] == "USER"
             assert audit[3]["status"] == "PENDING_APPROVAL"
+            assert audit[4] == "integration-correlation-test-123"
 
             captured["audit_verified"] = True
 
@@ -65,6 +66,7 @@ def test_create_exception_review_request_rolls_back():
             invoice_id="INV-10482",
             proposed_action="REVIEW_EXCEPTION",
             requested_by="integration-test-requester",
+            request_id="integration-correlation-test-123",
         )
 
     assert result["approval_id"] == captured["approval_id"]
@@ -208,6 +210,7 @@ def test_approve_exception_review_with_audit_and_rollback():
                 actor_role="finance_approver",
                 decision_status="APPROVED",
                 reason="Exception reviewed and accepted.",
+                request_id="integration-decision-correlation-123",
             )
 
         assert decision["approval_id"] == approval_id
@@ -231,7 +234,7 @@ def test_approve_exception_review_with_audit_and_rollback():
             )
 
             cursor.execute("""
-                SELECT event_type, actor_id, event_data
+                SELECT event_type, actor_id, event_data, request_id
                 FROM public.invoice_audit_events
                 WHERE invoice_id = %s
                   AND event_data->>'approval_id' = %s
@@ -250,6 +253,7 @@ def test_approve_exception_review_with_audit_and_rollback():
             assert events[1][0] == "APPROVAL_DECISION_RECORDED"
             assert events[1][1] == "integration-approver"
             assert events[1][2]["status"] == "APPROVED"
+            assert events[1][3] == "integration-decision-correlation-123"
 
     # The shared transaction has now rolled back.
     with RollbackOnlyConnection() as connection:

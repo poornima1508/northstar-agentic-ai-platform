@@ -48,6 +48,9 @@ class ApprovalCreationAPITests(unittest.TestCase):
         })
 
         with patch(
+            "backend.app.main.evaluate_invoice",
+            return_value={"evaluation_status": "BLOCKED"},
+        ), patch(
             "backend.app.main.create_approval_request"
         ) as service:
             service.return_value = {
@@ -66,6 +69,7 @@ class ApprovalCreationAPITests(unittest.TestCase):
                 invoice_id="INV-10482",
                 proposed_action="REVIEW_PRICE_EXCEPTION",
                 requested_by="keycloak-analyst-123",
+                request_id=response.headers["X-Request-ID"],
             )
 
     def test_forged_requester_rejected(self):

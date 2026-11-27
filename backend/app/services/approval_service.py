@@ -10,6 +10,7 @@ def create_approval_request(
     invoice_id: str,
     proposed_action: str,
     requested_by: str,
+    request_id: str | None = None,
 ) -> dict:
     """Create a pending approval request without changing invoice data."""
 
@@ -50,6 +51,7 @@ def create_approval_request(
             event_type="APPROVAL_REQUEST_CREATED",
             actor_id=row[3],
             actor_type="USER",
+            request_id=request_id,
             event_data={
                 "approval_id": row[0],
                 "proposed_action": row[2],
@@ -73,6 +75,7 @@ def decide_approval_request(
     actor_role: str,
     decision_status: str,
     reason: str,
+    request_id: str | None = None,
 ) -> dict:
     """Record an authorized decision and its audit event atomically."""
 
@@ -180,6 +183,7 @@ def decide_approval_request(
             event_type="APPROVAL_DECISION_RECORDED",
             actor_id=updated[3],
             actor_type="USER",
+            request_id=request_id,
             event_data={
                 "approval_id": updated[0],
                 "status": updated[2],
