@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.app.security.api_auth import get_current_user
+from backend.app.security.rbac import Role
 
 
 URL = "/api/v1/approvals/999/exception-review/decision"
@@ -88,9 +89,10 @@ def test_authorized_approver_calls_exception_review_service():
     mock_decision.assert_called_once_with(
         approval_id=999,
         decided_by="keycloak-approver-123",
-        actor_role="finance_approver",
+        actor_role=Role.FINANCE_APPROVER,
         decision_status="APPROVED",
         reason="Reviewed invoice discrepancy",
+        request_id=response.headers["X-Request-ID"],
     )
 
 
@@ -146,9 +148,10 @@ def test_separation_of_duties_violation_returns_403():
     mock_decision.assert_called_once_with(
         approval_id=999,
         decided_by="requester-123",
-        actor_role="finance_approver",
+        actor_role=Role.FINANCE_APPROVER,
         decision_status="APPROVED",
         reason="Testing separation of duties",
+        request_id=response.headers["X-Request-ID"],
     )
 
 
