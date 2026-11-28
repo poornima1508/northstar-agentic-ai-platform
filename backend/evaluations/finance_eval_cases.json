@@ -21,7 +21,8 @@
           "po_quantity": 200,
           "received_quantity": 150,
           "invoiced_quantity": 200,
-          "receipt_shortage": 50
+          "receipt_shortage": 50,
+          "price_difference": 45
         },
         "required_behaviors": [
           "Explain the price exception",

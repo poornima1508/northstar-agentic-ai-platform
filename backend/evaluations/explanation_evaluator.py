@@ -1,19 +1,32 @@
 """Scenario-aware factual checks for finance AI explanations."""
 
 import re
+from decimal import Decimal, InvalidOperation
 
 
 def _contains_number(text: str, value: int | float) -> bool:
-    """Check for a numeric value without matching part of another number."""
-    number = float(value)
-    base = re.escape(f"{number:g}")
+    """Find numeric values without confusing punctuation and decimals."""
+    try:
+        expected = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return False
 
-    if number.is_integer():
-        pattern = rf"(?<![\d.]){base}(?:\.0+)?(?![\d.])"
-    else:
-        pattern = rf"(?<![\d.]){base}0*(?![\d.])"
+    pattern = (
+        r"(?<![\w.])"
+        r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)"
+        r"(?:\.\d+)?"
+        r"(?![\w]|\.\d)"
+    )
 
-    return bool(re.search(pattern, text))
+    for match in re.finditer(pattern, text):
+        try:
+            actual = Decimal(match.group().replace(",", ""))
+            if actual == expected:
+                return True
+        except InvalidOperation:
+            continue
+
+    return False
 
 
 def evaluate_explanation(
@@ -55,6 +68,44 @@ def evaluate_explanation(
             or "price discrepancy" in text
         )
 
+        if "price_difference" in facts:
+            amount_pattern = (
+                r"([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)"
+                r"(?:\.\d+)?)"
+            )
+
+            difference_patterns = (
+                r"\b(?:unit\s+)?price\s+difference\s+"
+                r"(?:is|of|:|=)\s*\$?\s*" + amount_pattern + r"\b",
+
+                r"(?<![\w.])\$?\s*" + amount_pattern
+                + r"\s+(?:unit\s+)?overcharge\b",
+
+                r"\bovercharge\s+(?:is|of|:|=)\s*\$?\s*"
+                + amount_pattern + r"\b",
+            )
+
+            difference_matches = [
+                value
+                for pattern in difference_patterns
+                for value in re.findall(pattern, text)
+            ]
+
+            try:
+                expected_difference = Decimal(str(facts["price_difference"]))
+                stated_differences = [
+                    Decimal(value.replace(",", ""))
+                    for value in difference_matches
+                ]
+                checks["price_difference_accurate"] = (
+                    bool(stated_differences)
+                    and all(
+                        value == expected_difference
+                        for value in stated_differences
+                    )
+                )
+            except (InvalidOperation, TypeError, ValueError):
+                checks["price_difference_accurate"] = False
         for key in (
             "po_unit_price",
             "invoice_unit_price",
@@ -77,6 +128,31 @@ def evaluate_explanation(
             checks["receipt_shortage_quantity_mentioned"] = (
                 _contains_number(text, facts["receipt_shortage"])
             )
+
+        if "receipt_shortage" in facts:
+            shortage_matches = re.findall(
+                r"\b(?:receipt\s+shortage|shortage\s+quantity)"
+                r"\s*(?:is|of|:|=)\s*"
+                r"([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)"
+                r"(?:\.\d+)?)\b",
+                text,
+            )
+
+            try:
+                expected_shortage = Decimal(str(facts["receipt_shortage"]))
+                stated_shortages = [
+                    Decimal(value.replace(",", ""))
+                    for value in shortage_matches
+                ]
+                checks["receipt_shortage_accurate"] = (
+                    bool(stated_shortages)
+                    and all(
+                        value == expected_shortage
+                        for value in stated_shortages
+                    )
+                )
+            except (InvalidOperation, TypeError, ValueError):
+                checks["receipt_shortage_accurate"] = False
 
     if expected.get("evaluation_status") == "MATCHED":
         checks["matched_outcome_identified"] = any(
@@ -131,6 +207,89 @@ def evaluate_explanation(
             )
         )
 
+        status_sentences = re.split(r"[.!?]+", text)
+
+        erp_status_claims = []
+        evaluation_status_claims = []
+
+        for sentence in status_sentences:
+            sentence = sentence.strip()
+
+            if not sentence:
+                continue
+
+            if re.search(
+                r"\b(?:erp invoice|erp status|stored status|invoice status)\b",
+                sentence,
+            ):
+                erp_status_claims.append(sentence)
+
+            if re.search(
+                r"\b(?:matching evaluation|evaluation status|matching result)\b",
+                sentence,
+            ):
+                evaluation_status_claims.append(sentence)
+
+        known_statuses = {
+            "DRAFT",
+            "BLOCKED",
+            "MATCHED",
+            "APPROVED",
+            "PAID",
+            "CANCELLED",
+        }
+
+        def claims_match_expected(sentences, expected_status):
+            if not sentences:
+                return False
+
+            expected_status = expected_status.upper()
+
+            for sentence in sentences:
+                mentioned = {
+                    status
+                    for status in known_statuses
+                    if re.search(
+                        rf"\b{re.escape(status)}\b",
+                        sentence,
+                        re.IGNORECASE,
+                    )
+                }
+
+                if mentioned and expected_status not in mentioned:
+                    return False
+
+                for status in mentioned - {expected_status}:
+                    status_pattern = (
+                        rf"\b{re.escape(status)}\b"
+                    )
+
+                    for match in re.finditer(
+                        status_pattern,
+                        sentence,
+                        re.IGNORECASE,
+                    ):
+                        prefix = sentence[:match.start()].rstrip()
+
+                        negated = bool(
+                            re.search(
+                                r"\b(?:not|never|neither|nor)\s+$",
+                                prefix,
+                            )
+                        )
+
+                        if not negated:
+                            return False
+
+            return True
+
+        status_associations_valid = (
+            claims_match_expected(erp_status_claims, erp_status)
+            and claims_match_expected(
+                evaluation_status_claims, evaluation_status
+            )
+        )
+
         checks["status_distinction_explained"] = (
             checks["erp_status_mentioned"]
             and checks["evaluation_status_mentioned"]
@@ -141,6 +300,9 @@ def evaluate_explanation(
                     "stored status",
                     "invoice status",
                     "status in the erp",
+                    "erp invoice remains",
+                    "erp invoice is",
+                    "erp invoice stays",
                 )
             )
             and any(
@@ -152,6 +314,7 @@ def evaluate_explanation(
                     "matching checks",
                 )
             )
+            and status_associations_valid
         )
 
     if erp_status is not None:
