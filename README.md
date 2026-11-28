@@ -211,7 +211,14 @@ npx vitest run
 
 The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`. Some integration tests require running local services and an isolated test database; do not point database-writing tests at production data.
 
-Latest local verification: **315 backend tests passed, 9 skipped, and 3 subtests passed**. Frontend verification: **16 tests passed across 4 test files**. `npm run lint` and `npm run build` both completed successfully. Integration tests requiring external services or isolated database configuration may remain skipped.
+Latest local verification:
+- **Backend regression:** 315 passed, 10 skipped, and 3 subtests passed.
+- **Database security:** 3 passed, 1 skipped using the restricted API database account.
+- **Live multi-agent integration:** 1 passed using the isolated `northstar_finance_test` database, real MCP evidence retrieval, LangGraph orchestration, local Ollama/Qwen3 inference, and independently verified PostgreSQL audit persistence.
+- **Frontend:** 16 tests passed across 4 test files.
+- **Code quality and build:** Frontend ESLint and TypeScript/Vite production build completed successfully.
+
+The live multi-agent test is implemented in `backend/tests/test_multi_agent_live_end_to_end.py`. It is opt-in through `NORTHSTAR_RUN_LIVE_GRAPH_TESTS=1` and requires the isolated test database, correctly configured restricted database credentials, and running local services. Standard regression runs skip this test unless explicitly enabled. Never run database-writing integration tests against production data.
 
 ## Scope and limitations
 
