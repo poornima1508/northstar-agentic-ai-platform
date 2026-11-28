@@ -1043,3 +1043,23 @@ The primary implementation references are:
 - Automated verification: `backend/tests/`
 
 Acceptance criteria should be validated against the current application behavior before being treated as completed business requirements.
+
+## 20. Live integration verification
+
+The opt-in integration test at `backend/tests/test_multi_agent_live_end_to_end.py` validates the primary supervised finance investigation workflow using real local services rather than mocked agent responses.
+
+The test verifies:
+
+- Execution against the isolated `northstar_finance_test` PostgreSQL database.
+- Restricted API and finance-reader database identities.
+- MCP retrieval of invoice evidence.
+- LangGraph investigation, supervisor, compliance, explanation, and audit execution.
+- Local Ollama/Qwen3 generation of a nonempty explanation.
+- A `BLOCKED` evaluation with two blocked invoice lines requiring human review.
+- Successful persistence and independent verification of the investigation audit event.
+
+The test uses invoice `INV-10482` and verifies that the investigation remains read-only with respect to financial records while recording an audit event.
+
+Execution requires `NORTHSTAR_RUN_LIVE_GRAPH_TESTS=1`, `NORTHSTAR_ENV=test`, appropriate restricted database credentials, and running local dependencies. The test is skipped during standard regression runs.
+
+**Verification result:** The live integration test passed. This demonstrates successful integration in the local test environment; it does not establish production deployment, scalability, or operational availability.
