@@ -24,8 +24,8 @@ class InvestigationAPITests(unittest.TestCase):
         }
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_unauthenticated_request_rejected(self, mock_invoke):
@@ -34,8 +34,8 @@ class InvestigationAPITests(unittest.TestCase):
         mock_invoke.assert_not_awaited()
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_user_without_permission_rejected(self, mock_invoke):
@@ -47,8 +47,8 @@ class InvestigationAPITests(unittest.TestCase):
         mock_invoke.assert_not_awaited()
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_authorized_investigation(self, mock_invoke):
@@ -59,6 +59,13 @@ class InvestigationAPITests(unittest.TestCase):
             "evaluation": {
                 "invoice_id": "INV-10482",
                 "evaluation_status": "BLOCKED",
+            },
+            "compliance_summary": {
+                "invoice_id": "INV-10482",
+                "evaluation_status": "BLOCKED",
+                "blocked_line_count": 1,
+                "exception_types": ["PRICE_EXCEPTION"],
+                "requires_human_review": True,
             },
             "ai_explanation": "Invoice requires human review.",
             "model": "qwen3",
@@ -74,6 +81,17 @@ class InvestigationAPITests(unittest.TestCase):
 
         self.assertEqual(data["audit_event_id"], 42)
         self.assertTrue(data["read_only"])
+        self.assertEqual(
+            data["compliance_summary"]["blocked_line_count"], 1
+        )
+        self.assertEqual(
+            data["compliance_summary"]["exception_types"],
+            ["PRICE_EXCEPTION"],
+        )
+        self.assertTrue(
+            data["compliance_summary"]["requires_human_review"]
+        )
+
 
         mock_invoke.assert_awaited_once()
 
@@ -89,8 +107,8 @@ class InvestigationAPITests(unittest.TestCase):
         )
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_missing_user_identity_rejected(self, mock_invoke):
@@ -103,8 +121,8 @@ class InvestigationAPITests(unittest.TestCase):
 
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_internal_error_does_not_expose_details(self, mock_invoke):
@@ -131,8 +149,8 @@ class InvestigationAPITests(unittest.TestCase):
 
 
     @patch(
-        "backend.app.agents.mcp_finance_investigation_graph."
-        "mcp_finance_graph.ainvoke",
+        "backend.app.agents.multi_agent_finance_graph."
+        "multi_agent_finance_graph.ainvoke",
         new_callable=AsyncMock,
     )
     def test_audit_database_failure_returns_safe_503(self, mock_invoke):
