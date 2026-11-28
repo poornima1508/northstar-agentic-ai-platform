@@ -30,6 +30,18 @@ The following screenshots were captured from the verified local application usin
 
 ![Northstar compliance review and human oversight](docs/screenshots/03-compliance-human-review.png)
 
+### Human exception-review interface
+
+![Northstar pending exception review with authorized decision controls](docs/screenshots/04-human-exception-review.png)
+
+This screenshot shows the approval-management interface for pending request `#3`. No decision was submitted for this request.
+
+### Recorded human decision and audit history
+
+![Northstar audit event showing rejected exception review](docs/screenshots/05-approval-audit-history.png)
+
+Audit event `144` records the rejection of request `#4`, including the decision reason and traceability metadata. This is a separate request from the pending review shown above.
+
 ## What the application does
 
 The React application provides workspaces for finance metrics, invoices, invoice investigations, approvals, and audit history. A typical investigation begins with a supplier invoice and its related purchase order and goods-receipt records:
