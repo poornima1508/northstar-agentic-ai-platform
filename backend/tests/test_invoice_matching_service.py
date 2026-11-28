@@ -9,7 +9,7 @@ class TestInvoiceMatchingService(unittest.TestCase):
 
     def setUp(self):
         self.connection_patch = patch(
-            "backend.app.services.invoice_matching_service.get_connection",
+            "backend.app.services.invoice_matching_service.get_finance_reader_connection",
             side_effect=self.get_test_connection,
         )
         self.connection_patch.start()

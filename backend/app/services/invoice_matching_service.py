@@ -1,11 +1,13 @@
-from backend.app.database import get_connection
+from contextlib import closing
+
+from backend.app.finance_reader_database import get_finance_reader_connection
 from backend.app.services.matching_engine import evaluate_invoice_line
 
 
 def evaluate_invoice(invoice_id: str) -> dict:
     """Evaluate an invoice against purchase orders and posted receipts."""
 
-    with get_connection() as conn:
+    with closing(get_finance_reader_connection()) as conn, conn.transaction():
         with conn.cursor() as cur:
             cur.execute(
                 "SELECT status FROM supplier_invoices WHERE invoice_id = %s",

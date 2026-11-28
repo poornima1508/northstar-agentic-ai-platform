@@ -19,8 +19,11 @@ def validate_ap_manager_approval(
     except (InvalidOperation, TypeError, ValueError):
         raise ValueError("Invalid invoice amount.") from None
 
-    if not amount.is_finite() or amount < 0:
+    if not amount.is_finite() or amount <= 0:
         raise ValueError("Invalid invoice amount.")
+
+    if amount != amount.quantize(Decimal("0.01")):
+        raise ValueError("USD invoice amount must have cent-level precision.")
 
     if (
         decision_status == "APPROVED"
