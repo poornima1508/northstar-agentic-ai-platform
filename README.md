@@ -6,6 +6,14 @@ Northstar brings invoice matching, AI-assisted investigation, human exception re
 
 The design keeps financial calculations deterministic, uses a locally hosted LLM to explain the resulting evidence, and places approval decisions behind explicit authorization and database controls. It is a portfolio implementation, not a deployed customer system or a payment-processing product.
 
+## Demo walkthrough
+
+**[View the verified end-to-end demo guide](docs/demo-guide.md)**
+
+Follow a synthetic supplier invoice through deterministic exception detection, local Qwen3-powered investigation, role-based human review, and audit verification.
+
+The walkthrough documents invoice `INV-10482`, including a 15% price variance, a 50-unit receipt shortage, and a recorded human rejection without financial execution.
+
 ## What the application does
 
 The React application provides workspaces for finance metrics, invoices, invoice investigations, approvals, and audit history. A typical investigation begins with a supplier invoice and its related purchase order and goods-receipt records:
