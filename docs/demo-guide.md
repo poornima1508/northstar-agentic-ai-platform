@@ -1,0 +1,135 @@
+# Northstar Finance Intelligence — Demo Guide
+
+## Overview
+
+Northstar Finance Intelligence is a local, open-source enterprise finance AI application built for Northstar Global Manufacturing, a synthetic manufacturing company.
+
+It helps finance analysts investigate blocked supplier invoices, understand financial discrepancies, and request authorized human review.
+
+The system combines FastAPI, PostgreSQL, LangGraph, MCP, local Ollama/Qwen3 inference, Keycloak authentication, and a React/TypeScript frontend.
+
+## Business scenario
+
+A supplier invoice contains discrepancies between purchase orders, goods receipts, and invoiced amounts.
+
+Finance analysts need to identify these discrepancies, explain why an invoice is blocked, and escalate unresolved exceptions without allowing AI agents to approve payments or modify financial transactions.
+
+## Demonstration invoice
+
+- Invoice: `INV-10482`
+- Supplier: `SUP-0001`
+- Purchase order: `PO-20841`
+- Invoice amount: $54,500
+- Stored ERP status: `DRAFT`
+- Matching evaluation: `BLOCKED`
+
+### Exception 1 — Price variance
+
+Industrial Steel Sheets:
+
+- Purchase order unit price: $300
+- Invoice unit price: $345
+- Price variance: 15%
+- Allowed tolerance: 5%
+- Result: `PRICE_EXCEPTION`
+
+### Exception 2 — Receipt shortage
+
+Precision Steel Rods:
+
+- Ordered quantity: 200
+- Received quantity: 150
+- Invoiced quantity: 200
+- Missing receipt quantity: 50
+- Result: `RECEIPT_SHORTAGE`
+
+## Demo walkthrough
+
+### 1. Finance Analyst authentication
+
+Sign in using the configured Finance Analyst test account through Keycloak.
+
+### 2. AI invoice investigation
+
+Open AI Investigations and investigate `INV-10482`.
+
+The application retrieves invoice evidence, evaluates matching exceptions, and generates an explanation using the locally hosted `qwen3:4b-q4_K_M` model.
+
+The matching evaluation remains `BLOCKED`, and human review is required.
+
+### 3. Human exception review request
+
+Select Request Exception Review.
+
+During the verified local browser demonstration, approval request `#4` was created successfully.
+
+### 4. Finance Analyst permissions
+
+The Finance Analyst can view and submit review requests but does not see the manager's approval decision controls.
+
+### 5. Finance Manager review
+
+Sign out and sign in using the configured Approver test account.
+
+Open Approvals and select Review Exception for a pending request.
+
+The reviewer must provide a decision reason.
+
+During the verified demonstration, request `#4` was rejected because the price and receipt discrepancies remained unresolved.
+
+The decision records a review outcome; it does not authorize payment or release the invoice.
+
+### 6. Audit history
+
+The verified local demonstration produced:
+
+- Audit event `142`: `INVESTIGATION COMPLETED`
+- Audit event `144`: `APPROVAL DECISION RECORDED`
+- Approval request `4`: `REJECTED`
+
+Audit details included actor identifiers, request identifiers, and structured event metadata.
+
+### 7. Verify invoice status
+
+Open Invoices and locate `INV-10482`.
+
+The invoice remained in its stored ERP status of `DRAFT` after the review rejection. Its previously evaluated matching status was `BLOCKED`.
+
+## Reproducibility note
+
+Approval request IDs, audit event IDs, actor IDs, and timestamps shown in this guide were captured during the November 28, 2026 local demonstration.
+
+These values are environment-specific and may differ when the workflow is repeated against another database.
+
+The demonstration requires locally configured PostgreSQL, Keycloak, Ollama, FastAPI, and React services, along with appropriate test accounts and synthetic finance data.
+
+## Security and governance
+
+- Keycloak-based authentication
+- Role-specific Finance Analyst and Approver interfaces
+- Restricted database identities
+- Read-only financial investigation operations
+- Human-controlled exception review decisions
+- Audit event persistence and request-level traceability
+- Separation between review outcomes and financial execution
+
+## Verified local testing
+
+- Backend regression: 315 passed, 10 skipped, 3 subtests passed
+- Database security: 3 passed, 1 skipped
+- Opt-in live multi-agent integration: 1 passed
+- Frontend: 16 tests passed across 4 files
+- Frontend lint and production build: passed
+- Browser-based investigation, human review, rejection, and audit verification: passed
+
+## Limitations
+
+This is a local portfolio demonstration using synthetic financial data.
+
+The demonstration does not establish production deployment, high availability, scalability, or performance under enterprise workloads.
+
+Review decisions do not execute financial transactions. The browser verification confirms displayed workflow behavior; automated tests provide additional evidence for backend controls.
+
+## Repository
+
+https://github.com/poornima1508/northstar-agentic-ai-platform
