@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   FileText,
   RefreshCw,
@@ -47,30 +47,47 @@ export default function InvoicesWorkspace({
   const [refreshKey, setRefreshKey] = useState(0)
   const [search, setSearch] = useState('')
 
-  const loadInvoices = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-
-    try {
-      const result = await fetchInvoices(PAGE_SIZE, offset)
-      setInvoices(result.items)
-      setTotal(result.total)
-    } catch (err) {
-      setInvoices([])
-      setTotal(0)
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load invoices.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [offset])
-
   useEffect(() => {
-    void loadInvoices()
-  }, [loadInvoices, refreshKey])
+    let cancelled = false
+
+    const loadInvoices = async () => {
+      setLoading(true)
+      setError(null)
+
+      try {
+        const result = await fetchInvoices(PAGE_SIZE, offset)
+
+        if (cancelled) return
+
+        setInvoices(result.items)
+        setTotal(result.total)
+      } catch (err) {
+        if (cancelled) return
+
+        setInvoices([])
+        setTotal(0)
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to load invoices.',
+        )
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void loadInvoices()
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [offset, refreshKey])
 
   const filteredInvoices = invoices.filter((invoice) => {
     const query = search.trim().toLowerCase()

@@ -343,8 +343,8 @@ async def run_invoice_investigation(
 ):
     """Run an authenticated, audited finance AI investigation."""
 
-    from backend.app.agents.mcp_finance_investigation_graph import (
-        mcp_finance_graph,
+    from backend.app.agents.multi_agent_finance_graph import (
+        multi_agent_finance_graph,
     )
 
     actor_id = claims.get("sub")
@@ -366,7 +366,7 @@ async def run_invoice_investigation(
     request_id = request.state.request_id
 
     try:
-        result = await mcp_finance_graph.ainvoke({
+        result = await multi_agent_finance_graph.ainvoke({
             "invoice_id": invoice_id,
             "actor_id": actor_id.strip(),
             "actor_type": "USER",
@@ -385,6 +385,7 @@ async def run_invoice_investigation(
     return {
         "invoice_id": result["invoice_id"],
         "evaluation": result["evaluation"],
+        "compliance_summary": result["compliance_summary"],
         "ai_explanation": result["ai_explanation"],
         "model": result["model"],
         "read_only": result["read_only"],

@@ -205,7 +205,7 @@ describe('Approvals Workspace duplicate-submission protection', () => {
     const decisionApi = vi.mocked(recordExceptionReviewDecision)
     decisionApi.mockReset()
 
-    let resolveDecision!: (value: any) => void
+    let resolveDecision!: (value: Awaited<ReturnType<typeof recordExceptionReviewDecision>>) => void
 
     decisionApi.mockImplementationOnce(
       () => new Promise((resolve) => {

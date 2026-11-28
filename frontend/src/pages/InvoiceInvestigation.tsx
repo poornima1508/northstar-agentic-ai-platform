@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Search,
   BrainCircuit,
@@ -9,43 +8,70 @@ import {
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-
+import keycloak from '../auth/keycloak'
+import { createApproval } from '../services/approvalApi'
 import { investigateInvoice } from '../services/investigationApi'
 import type { InvestigationResponse } from '../types/investigation'
-
 type InvoiceInvestigationProps = {
   selectedInvoiceId?: string
 }
-
 export default function InvoiceInvestigation({
   selectedInvoiceId,
 }: InvoiceInvestigationProps) {
   const [invoiceId, setInvoiceId] = useState(
     selectedInvoiceId ?? 'INV-10482'
   )
-
-  useEffect(() => {
-    if (selectedInvoiceId) {
-      setInvoiceId(selectedInvoiceId)
-      setInvestigation(null)
-      setError(null)
-    }
-  }, [selectedInvoiceId])
-
   const [investigation, setInvestigation] =
     useState<InvestigationResponse | null>(null)
-
   const [isInvestigating, setIsInvestigating] = useState(false)
-
   const [error, setError] = useState<string | null>(null)
+  const realmRoles = keycloak.tokenParsed?.realm_access?.roles
+  const canRequestReview =
+    Array.isArray(realmRoles) &&
+    realmRoles.includes('finance_analyst')
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
+  const [reviewError, setReviewError] = useState<string | null>(null)
+  const [reviewSuccess, setReviewSuccess] = useState<string | null>(null)
 
+
+  async function handleRequestReview() {
+    if (
+      !canRequestReview ||
+      reviewSubmitting ||
+      reviewSuccess ||
+      !investigation ||
+      investigation.compliance_summary.evaluation_status !== 'BLOCKED' ||
+      !investigation.compliance_summary.requires_human_review
+    ) {
+      return
+    }
+    setReviewSubmitting(true)
+    setReviewError(null)
+    try {
+      const created = await createApproval(
+        investigation.invoice_id,
+        'Review and resolve invoice matching exceptions',
+      )
+      setReviewSuccess(
+        `Approval request #${created.approval_id} created successfully.`,
+      )
+    } catch (err) {
+      setReviewError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to request exception review.',
+      )
+    } finally {
+      setReviewSubmitting(false)
+    }
+  }
   async function handleInvestigation() {
-    if (isInvestigating) return
-
+    if (isInvestigating || reviewSubmitting) return
     setIsInvestigating(true)
     setError(null)
     setInvestigation(null)
-
+    setReviewError(null)
+    setReviewSuccess(null)
     try {
       const result = await investigateInvoice(invoiceId)
       setInvestigation(result)
@@ -59,7 +85,6 @@ export default function InvoiceInvestigation({
       setIsInvestigating(false)
     }
   }
-
   return (
     <div className="space-y-8">
       {/* Page Header */}
@@ -67,34 +92,28 @@ export default function InvoiceInvestigation({
         <p className="text-sm font-medium text-blue-600">
           Northstar Global Manufacturing
         </p>
-
         <h1 className="mt-2 text-3xl font-bold text-slate-900">
           AI Invoice Investigation
         </h1>
-
         <p className="mt-2 text-slate-500">
           Investigate blocked invoices using financial evidence
           and AI-assisted explanations.
         </p>
       </header>
-
       {/* Invoice Selection */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center gap-3">
           <FileText className="text-blue-600" size={24} />
-
           <h2 className="text-lg font-semibold text-slate-900">
             Select Invoice
           </h2>
         </div>
-
         <label
           htmlFor="invoice-id"
           className="mb-2 block text-sm font-medium text-slate-700"
         >
           Invoice ID
         </label>
-
         <div className="flex flex-wrap gap-3">
           <input
             id="invoice-id"
@@ -104,12 +123,13 @@ export default function InvoiceInvestigation({
               setInvoiceId(event.target.value)
               setInvestigation(null)
               setError(null)
+              setReviewError(null)
+              setReviewSuccess(null)
             }}
             placeholder="Enter invoice ID"
-            disabled={isInvestigating}
+            disabled={isInvestigating || reviewSubmitting}
             className="min-w-0 flex-1 rounded-lg border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none focus:border-blue-500 disabled:bg-slate-100"
           />
-
           <button
             type="button"
             onClick={() => void handleInvestigation()}
@@ -117,18 +137,15 @@ export default function InvoiceInvestigation({
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Search size={18} />
-
             {isInvestigating
               ? 'Investigating...'
               : 'Investigate Invoice'}
           </button>
         </div>
-
         <p className="mt-3 text-xs text-slate-500">
           Example invoice: INV-10482. Investigations use
           authenticated, read-only finance tools.
         </p>
-
         {isInvestigating && (
           <p
             role="status"
@@ -138,7 +155,6 @@ export default function InvoiceInvestigation({
             the AI investigation...
           </p>
         )}
-
         {error && (
           <p
             role="alert"
@@ -147,7 +163,6 @@ export default function InvoiceInvestigation({
             {error}
           </p>
         )}
-
         {investigation && (
           <p
             role="status"
@@ -158,19 +173,16 @@ export default function InvoiceInvestigation({
           </p>
         )}
       </section>
-
       {/* Investigation Results */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Financial Evidence */}
         <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-5 flex items-center gap-3">
             <AlertCircle className="text-amber-600" size={23} />
-
             <h2 className="text-lg font-semibold text-slate-900">
               Financial Evidence
             </h2>
           </div>
-
           {investigation ? (
             <div className="space-y-5">
               {/* Invoice Overview */}
@@ -183,7 +195,6 @@ export default function InvoiceInvestigation({
                     {investigation.evaluation.invoice_id}
                   </p>
                 </div>
-
                 <div>
                   <p className="text-xs text-slate-500">
                     ERP Status
@@ -192,7 +203,6 @@ export default function InvoiceInvestigation({
                     {investigation.evaluation.erp_invoice_status}
                   </p>
                 </div>
-
                 <div>
                   <p className="text-xs text-slate-500">
                     Matching Status
@@ -207,7 +217,6 @@ export default function InvoiceInvestigation({
                     {investigation.evaluation.evaluation_status}
                   </p>
                 </div>
-
                 <div>
                   <p className="text-xs text-slate-500">
                     Invoice Lines
@@ -217,7 +226,6 @@ export default function InvoiceInvestigation({
                   </p>
                 </div>
               </div>
-
               {/* Line-Level Evidence */}
               {investigation.evaluation.lines.map((line) => (
                 <div
@@ -229,12 +237,10 @@ export default function InvoiceInvestigation({
                       <p className="font-semibold text-slate-900">
                         {line.item_description}
                       </p>
-
                       <p className="mt-1 text-xs text-slate-500">
                         Line ID: {line.invoice_line_id}
                       </p>
                     </div>
-
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         line.status === 'BLOCKED'
@@ -245,13 +251,11 @@ export default function InvoiceInvestigation({
                       {line.status}
                     </span>
                   </div>
-
                   {/* Price Comparison */}
                   <div className="border-t border-slate-100 pt-3">
                     <h3 className="mb-3 text-sm font-semibold text-slate-800">
                       Price Comparison
                     </h3>
-
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
                         <p className="text-slate-500">
@@ -261,7 +265,6 @@ export default function InvoiceInvestigation({
                           {line.price_check.po_unit_price}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Invoice Unit Price
@@ -270,7 +273,6 @@ export default function InvoiceInvestigation({
                           {line.price_check.invoice_unit_price}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Price Difference
@@ -279,7 +281,6 @@ export default function InvoiceInvestigation({
                           {line.price_check.price_difference}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Price Variance
@@ -294,7 +295,6 @@ export default function InvoiceInvestigation({
                           {line.price_check.variance_percent}%
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Allowed Tolerance
@@ -303,7 +303,6 @@ export default function InvoiceInvestigation({
                           {line.price_check.tolerance_percent}%
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Price Check
@@ -314,13 +313,11 @@ export default function InvoiceInvestigation({
                       </div>
                     </div>
                   </div>
-
                   {/* Quantity Comparison */}
                   <div className="border-t border-slate-100 pt-3">
                     <h3 className="mb-3 text-sm font-semibold text-slate-800">
                       Quantity Comparison
                     </h3>
-
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
                         <p className="text-slate-500">
@@ -330,7 +327,6 @@ export default function InvoiceInvestigation({
                           {line.quantity_check.po_quantity}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Received Quantity
@@ -339,7 +335,6 @@ export default function InvoiceInvestigation({
                           {line.quantity_check.received_quantity}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Invoiced Quantity
@@ -348,7 +343,6 @@ export default function InvoiceInvestigation({
                           {line.quantity_check.invoiced_quantity}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Missing Receipt Quantity
@@ -357,7 +351,6 @@ export default function InvoiceInvestigation({
                           {line.quantity_check.missing_receipt_quantity}
                         </p>
                       </div>
-
                       <div>
                         <p className="text-slate-500">
                           Quantity Check
@@ -368,14 +361,12 @@ export default function InvoiceInvestigation({
                       </div>
                     </div>
                   </div>
-
                   {/* Exceptions */}
                   {line.exceptions.length > 0 && (
                     <div className="rounded-lg bg-amber-50 p-3">
                       <p className="text-xs font-semibold text-amber-800">
                         Detected Exceptions
                       </p>
-
                       <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-amber-900">
                         {line.exceptions.map((exception) => (
                           <li key={exception}>
@@ -395,17 +386,14 @@ export default function InvoiceInvestigation({
             </p>
           )}
         </section>
-
         {/* AI Investigation Summary */}
         <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-5 flex items-center gap-3">
             <BrainCircuit className="text-blue-600" size={23} />
-
             <h2 className="text-lg font-semibold text-slate-900">
               AI Investigation Summary
             </h2>
           </div>
-
           {investigation ? (
             <div className="space-y-4">
               {/* Markdown-formatted AI Explanation */}
@@ -471,13 +459,11 @@ export default function InvoiceInvestigation({
                   {investigation.ai_explanation}
                 </ReactMarkdown>
               </div>
-
               {/* AI Model and Request Details */}
               <div className="border-t border-slate-200 pt-3">
                 <p className="text-xs text-slate-500">
                   Model: {investigation.model}
                 </p>
-
                 <p className="mt-1 break-all text-xs text-slate-500">
                   Request ID: {investigation.request_id}
                 </p>
@@ -491,19 +477,108 @@ export default function InvoiceInvestigation({
           )}
         </section>
       </div>
-
+      {/* Compliance Review */}
+      {investigation && (
+        <section
+          aria-label="Compliance Review"
+          className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        >
+          <div className="mb-5 flex items-center gap-3">
+            <ShieldCheck className="text-blue-600" size={23} />
+            <h2 className="text-lg font-semibold text-slate-900">
+              Compliance Review
+            </h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-lg bg-slate-50 p-4">
+              <p className="text-xs text-slate-500">Matching Status</p>
+              <p className="mt-1 font-semibold text-slate-900">
+                {investigation.compliance_summary.evaluation_status}
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-4">
+              <p className="text-xs text-slate-500">Blocked Lines</p>
+              <p className="mt-1 font-semibold text-slate-900">
+                {investigation.compliance_summary.blocked_line_count}
+              </p>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-4">
+              <p className="text-xs text-slate-500">Human Review</p>
+              <p className="mt-1 font-semibold text-slate-900">
+                {investigation.compliance_summary.requires_human_review
+                  ? 'Required'
+                  : 'Not required'}
+              </p>
+            </div>
+          </div>
+          <div className="mt-5">
+            <h3 className="text-sm font-semibold text-slate-800">
+              Detected Exception Types
+            </h3>
+            {investigation.compliance_summary.exception_types.length > 0 ? (
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-amber-800">
+                {investigation.compliance_summary.exception_types.map(
+                  (exception) => (
+                    <li key={exception}>{exception}</li>
+                  ),
+                )}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">
+                No matching exceptions detected.
+              </p>
+            )}
+          </div>
+          {canRequestReview &&
+            investigation.compliance_summary.evaluation_status === 'BLOCKED' &&
+            investigation.compliance_summary.requires_human_review && (
+              <div className="mt-5 border-t border-slate-200 pt-5">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Human Exception Review
+                </h3>
+                <p className="mt-2 text-sm text-slate-600">
+                  This invoice requires authorized human review.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleRequestReview()}
+                  disabled={reviewSubmitting || Boolean(reviewSuccess)}
+                  className="mt-4 rounded-lg bg-blue-600 px-5 py-3 font-medium text-white disabled:opacity-50"
+                >
+                  {reviewSubmitting
+                    ? 'Submitting...'
+                    : reviewSuccess
+                      ? 'Review Requested'
+                      : 'Request Exception Review'}
+                </button>
+                {reviewError && (
+                  <p role="alert" className="mt-3 text-sm text-red-600">
+                    {reviewError}
+                  </p>
+                )}
+                {reviewSuccess && (
+                  <p role="status" className="mt-3 text-sm text-green-700">
+                    {reviewSuccess}
+                  </p>
+                )}
+              </div>
+            )}
+          <p className="mt-5 border-t border-slate-200 pt-3 text-xs text-slate-500">
+            Compliance findings are derived from deterministic invoice
+            matching. Human review does not authorize financial execution.
+          </p>
+        </section>
+      )}
       {/* Read-only Security Notice */}
       <section className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-5">
         <ShieldCheck
           className="shrink-0 text-blue-600"
           size={23}
         />
-
         <div>
           <h2 className="text-sm font-semibold text-blue-900">
             Read-only investigation
           </h2>
-
           <p className="mt-1 text-sm text-blue-800">
             AI investigations retrieve finance evidence and
             generate explanations. They do not approve invoices

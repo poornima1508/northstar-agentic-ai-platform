@@ -47,9 +47,18 @@ export interface InvoiceEvaluation {
   lines: InvoiceLineEvaluation[]
 }
 
+export interface ComplianceSummary {
+  invoice_id: string
+  evaluation_status: InvoiceEvaluationStatus
+  blocked_line_count: number
+  exception_types: string[]
+  requires_human_review: boolean
+}
+
 export interface InvestigationResponse {
   invoice_id: string
   evaluation: InvoiceEvaluation
+  compliance_summary: ComplianceSummary
   ai_explanation: string
   model: string
   read_only: boolean

@@ -1,334 +1,236 @@
 # Northstar Finance Intelligence
 
-**Enterprise Finance AI Investigation Platform**
+**An enterprise-style Accounts Payable investigation and exception-review platform**
 
-Northstar Finance Intelligence is an AI-powered finance investigation platform designed to help enterprise finance teams identify invoice discrepancies, evaluate financial evidence, and generate explainable investigation results while maintaining strict security, authorization, and audit controls.
+Northstar brings invoice matching, AI-assisted investigation, human exception review, and audit history into one application. It is a local, synthetic-data engineering project built to explore a practical question: how can finance teams use language models to understand invoice exceptions without delegating financial decisions to those models?
 
-The platform combines deterministic finance validation, agentic AI orchestration, Model Context Protocol (MCP), and enterprise authentication to deliver secure, auditable finance investigations.
+The design keeps financial calculations deterministic, uses a locally hosted LLM to explain the resulting evidence, and places approval decisions behind explicit authorization and database controls. It is a portfolio implementation, not a deployed customer system or a payment-processing product.
 
-## 1. Problem Statement
+## What the application does
 
-Enterprise finance teams frequently deal with invoice discrepancies, purchase order mismatches, receipt shortages, and manual investigation processes.
+The React application provides workspaces for finance metrics, invoices, invoice investigations, approvals, and audit history. A typical investigation begins with a supplier invoice and its related purchase order and goods-receipt records:
 
-Traditional workflows require finance analysts to manually examine financial records, identify exceptions, and document investigation outcomes.
+1. A finance user reviews an invoice and requests an evaluation.
+2. The backend compares invoice lines against purchase-order prices and quantities and **posted** goods receipts.
+3. A `MATCHED` or `BLOCKED` evaluation is returned, including line-level evidence. This is distinct from the invoice's stored ERP status.
+4. An authenticated user can run a read-only AI investigation. A deterministic LangGraph supervisor coordinates MCP evidence retrieval, compliance analysis, a local Qwen3 explanation, and investigation audit recording. The compliance summary identifies exceptions requiring human review without automatically creating approval requests.
+5. For a blocked invoice, a user with the required permission can create an exception-review request. A separately authorized approver can record a decision, subject to policy checks.
 
-Northstar addresses this problem by introducing an AI-powered investigation workflow that:
+**Boundary:** An AI explanation does not approve an invoice, change its stored ERP status, or release payment. Recording an exception-review decision is also distinct from executing a financial transaction.
 
-- Evaluates invoice and purchase order evidence.
-- Identifies financial discrepancies and exceptions.
-- Generates AI-powered explanations.
-- Enforces authenticated access and role-based permissions.
-- Records investigation activities in PostgreSQL.
-- Preserves human oversight over financial decisions.
+## System architecture
 
-**Core principle:** AI can investigate and explain financial exceptions, but it cannot independently approve invoices or modify financial transaction records.
+```mermaid
+flowchart TB
+    U[Finance Analyst / AP Approver] --> UI[React + TypeScript / Vite]
+    UI --> KC[Keycloak / OIDC login]
+    UI --> API[FastAPI REST API]
+    API --> AUTH[JWT validation + RBAC]
+    AUTH --> FIN[Finance services]
+    AUTH --> GRAPH[LangGraph investigation]
+    AUTH --> APPROVAL[Exception-review services]
+    FIN --> MATCH[Deterministic matching engine]
+    MATCH --> DB[(PostgreSQL: invoices, POs, receipts)]
+    GRAPH --> MCP[MCP finance tool / client]
+    MCP --> FIN
+    GRAPH --> LLM[Ollama / Qwen3 explanation]
+    GRAPH --> AUDIT[Investigation audit node]
+    APPROVAL --> POLICY[Decision policy + separation of duties]
+    POLICY --> DB
+    AUDIT --> DB
+    APPROVAL --> DB
+```
 
-## 2. Technology Stack
+The diagram shows logical dependencies, not a claim that each component runs as an independently deployed service. The investigation graph is sequential; it does not implement autonomous planning or dynamic model-selected tool routing.
+
+### AI investigation execution
+
+```mermaid
+flowchart TD
+    S([Start]) --> I[Initialize investigation state]
+    I --> R[Investigation Agent: retrieve fresh MCP evidence]
+    R --> SUP{Deterministic Supervisor}
+    SUP -->|Compliance required| C[Compliance Agent: summarize exceptions]
+    C --> SUP
+    SUP -->|Explanation required| E[Explanation Agent: Ollama / Qwen3]
+    E --> SUP
+    SUP -->|Results complete| A[Record investigation audit]
+    A --> X([End])
+```
+
+The active API investigation uses `backend/app/agents/multi_agent_finance_graph.py`. Its deterministic supervisor routes the sequential investigation, compliance, explanation, and audit stages. The compliance summary identifies blocked lines, exception types, and the `requires_human_review` flag. This flag is `true` for a `BLOCKED` evaluation and `false` for a `MATCHED` evaluation; it does not create approval requests or authorize financial decisions. The earlier `mcp_finance_investigation_graph.py` and `finance_investigation_graph.py` remain supporting or alternative implementations.
+
+## Engineering decisions
+
+| Concern | Implementation | Why it matters |
+| --- | --- | --- |
+| Financial correctness | Python `Decimal` calculations and explicit price/quantity rules | Financial outcomes are not inferred by an LLM |
+| Evidence retrieval | SQL joins across invoice lines, PO lines, and posted receipts | Explanations are grounded in traceable finance records |
+| Agent orchestration | Typed LangGraph state with explicit nodes and edges | Execution order is inspectable and testable |
+| Model integration | Ollama-hosted Qwen3 through a dedicated `LLMService` | No proprietary inference API is required |
+| Enterprise access | Keycloak OIDC, JWT validation, and API permissions | Identity and authorization are enforced outside the model |
+| Human oversight | Approval requests and separately permissioned decisions | Investigation does not confer financial authority |
+| Auditability | Investigation and decision audit records | Actions can be attributed and reviewed |
+| Delivery | React workspaces, FastAPI endpoints, migrations, tests | The solution spans business workflow, UI, API, data, and governance |
+
+## Invoice matching
+
+The matching engine evaluates each invoice line against its purchase-order line and accepted quantities from **posted** goods receipts.
+
+- **Price variance:** `(invoice unit price − PO unit price) / PO unit price × 100`. The default allowed absolute variance is **5%**; a value exceeding the tolerance produces `PRICE_EXCEPTION`.
+- **Over-invoicing:** invoiced quantity exceeds ordered quantity (`OVER_INVOICED`).
+- **Receipt shortage:** invoiced quantity exceeds received quantity without exceeding ordered quantity (`RECEIPT_SHORTAGE`).
+- **Invoice evaluation:** if any line is `BLOCKED`, the invoice evaluation is `BLOCKED`; otherwise it is `MATCHED`.
+
+The service returns `erp_invoice_status` separately from `evaluation_status`. For example, an invoice can remain `DRAFT` in the source records while its matching evaluation is `BLOCKED`. Evaluation does not mutate the stored invoice status.
+
+Relevant code: `backend/app/services/matching_engine.py` and `backend/app/services/invoice_matching_service.py`.
+
+## AI implementation and safeguards
+
+The primary supervised LangGraph workflow retrieves fresh invoice evidence through MCP, uses a deterministic supervisor to route compliance analysis and evidence-grounded explanation, and records an investigation audit event. The Compliance Agent summarizes blocked lines, exception types, and human-review requirements without modifying financial records or initiating approvals. The Explanation Agent uses `LLMService` for local inference. The default local model is `qwen3:4b-q4_K_M`, configurable through `OLLAMA_MODEL`. The Ollama client uses a 120-second timeout, `temperature=0`, and `think=False`.
+
+The explanation instructions require the model to use provided evidence, distinguish ERP status from matching status, explain price and receipt exceptions, and avoid claiming approvals, payments, or record changes. Evidence is explicitly labeled as untrusted data. These controls reduce risk but do not guarantee freedom from hallucinations or prompt injection; deterministic finance rules and API authorization remain authoritative.
+
+Relevant code: `backend/app/agents/multi_agent_finance_graph.py` (primary orchestration), `backend/app/agents/mcp_finance_investigation_graph.py` (MCP evidence retrieval), `backend/app/agents/finance_investigation_graph.py` (explanation support), `backend/app/agents/investigation_audit_node.py` (auditing), `backend/app/services/finance_mcp_client.py`, and `backend/app/services/llm_service.py`.
+
+## Human exception review and governance
+
+Approval requests can be created only for invoices whose matching evaluation is `BLOCKED`. The requester is derived from verified JWT claims rather than a user-supplied identity field.
+
+An authorized exception-review decision records `APPROVED` or `REJECTED`, together with an approver identity and reason. The isolated approval executor implements additional controls:
+
+- Requesters cannot approve their own requests.
+- An AP Manager cannot approve a USD invoice **above $10,000**; exactly $10,000 is within the limit.
+- The executor rejects non-USD invoices for AP Manager approval.
+- A `SELECT ... FOR UPDATE` lock and pending-state condition protect the decision update against conflicting changes.
+- The decision update and its audit insertion occur in one database transaction.
+
+The executor's contract requires the calling layer to authenticate and authorize the approver; its internal checks are additional business controls. The legacy financial authorization endpoint is disabled. **Exception-review approval is not payment execution.**
+
+Relevant code: `backend/app/services/approval_executor_service.py`, `backend/app/services/approval_limit_policy.py`, `backend/app/security/`, and `docs/security/`.
+
+## Technology stack
 
 | Layer | Technologies |
-|---|---|
-| Backend | Python, FastAPI |
-| AI Orchestration | LangGraph |
-| Agent Communication | FastMCP, MCP |
-| LLM | Ollama, Qwen3 |
-| Database | PostgreSQL, Psycopg |
-| Authentication | Keycloak, JWT, OIDC |
-| Validation | Pydantic |
-| Testing | Pytest |
-| Infrastructure | Podman |
-| Version Control | Git |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, Keycloak JS |
+| API and services | Python, FastAPI, Pydantic |
+| Agent workflow | LangGraph, MCP / FastMCP |
+| Local inference | Ollama, Qwen3 |
+| Data | PostgreSQL, Psycopg, SQL migrations |
+| Identity and access | Keycloak, OIDC, JWT, RBAC |
+| Tooling and tests | Podman, Pytest, Vitest, React Testing Library, ESLint |
 
-## 3. System Architecture
+## API surface
 
-```text
-             Authenticated Finance User
-                       |
-                       v
-               Keycloak Authentication
-                       |
-                       v
-                FastAPI Backend
-                       |
-                JWT + RBAC Checks
-                       |
-                       v
-             LangGraph Investigation
-                    Workflow
-                       |
-              +--------+--------+
-              |                 |
-              v                 v
-         MCP Finance        Ollama / Qwen3
-         Evaluation Tool    AI Explanation
-              |                 |
-              v                 |
-          PostgreSQL            |
-          Finance Evidence      |
-              |                 |
-              +--------+--------+
-                       |
-                       v
-              Investigation Audit
-                       |
-                       v
-              PostgreSQL Audit Log
-                       |
-                       v
-               API Investigation
-                    Response
-```
+The following routes are defined in `backend/app/main.py`. Protected operations require the relevant authenticated identity and permission; request and response schemas are defined in the application code.
 
-## 4. Core Features
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Process health |
+| `GET` | `/ready` | Readiness |
+| `GET` | `/api/v1/dashboard/metrics` | Finance dashboard metrics |
+| `GET` | `/api/v1/invoices` | Invoice list |
+| `GET` | `/api/v1/invoices/{invoice_id}/evaluation` | Deterministic invoice evaluation |
+| `POST` | `/api/v1/invoices/{invoice_id}/investigations` | Audited AI investigation |
+| `GET` | `/api/v1/approvals` | Approval requests |
+| `POST` | `/api/v1/approvals` | Create a request for a blocked invoice |
+| `POST` | `/api/v1/approvals/{approval_id}/exception-review/decision` | Record authorized human decision |
+| `GET` | `/api/v1/audit-events` | Audit history |
 
-### AI Finance Investigation
+When running locally, FastAPI's generated API documentation is available at `http://127.0.0.1:8000/docs` if enabled in the app configuration.
 
-- Invoice evidence retrieval through MCP.
-- Deterministic invoice evaluation.
-- AI-generated investigation explanations.
-- LangGraph-based workflow orchestration.
-- Local LLM execution using Qwen3 through Ollama.
-
-### Enterprise Security
-
-- Keycloak authentication using OpenID Connect.
-- JWT signature verification.
-- Issuer, audience, and expiration validation.
-- Role-based API authorization.
-- Restricted database credentials.
-- Separate approval execution permissions.
-
-### Audit and Governance
-
-- Investigation audit event creation.
-- Authenticated user attribution.
-- Actor type tracking.
-- Request ID correlation.
-- Read-only investigation workflow.
-- Safe error handling without exposing internal details.
-
-### Reliability and Testing
-
-- API authentication and authorization tests.
-- Investigation workflow tests.
-- Audit integration tests.
-- Database permission tests.
-- Failure-path regression tests.
-- Keycloak integration testing.
-
-## 5. Investigation Workflow
-
-The investigation process follows these stages:
-
-1. **Authentication:** Verify the user's identity through Keycloak.
-2. **Authorization:** Confirm the user has permission to initiate an investigation.
-3. **Evidence Retrieval:** Retrieve invoice evidence through the MCP finance tools.
-4. **Evaluation:** Evaluate financial records and identify discrepancies.
-5. **AI Explanation:** Generate a human-readable explanation using Qwen3.
-6. **Audit Logging:** Record the investigation event with actor identity and request ID.
-7. **API Response:** Return the investigation result and audit reference.
-
-An investigation failure prevents successful completion of the workflow and produces a safe API error response.
-
-## 6. Example Investigation
-
-**Invoice ID:** INV-10482
-
-Example investigation outcomes:
-
-- ERP invoice status: DRAFT
-- Evaluation status: BLOCKED
-- AI explanation: Human review required.
-- Investigation mode: Read-only
-
-The evaluation status is separate from the underlying ERP invoice status. The investigation does not automatically change the invoice's financial state.
-
-## 7. API Endpoint
-
-### Run Invoice Investigation
-
-```http
-POST /api/v1/invoices/{invoice_id}/investigations
-Authorization: Bearer <access_token>
-```
-
-Example:
-
-```http
-POST /api/v1/invoices/INV-10482/investigations
-```
-
-A successful response includes:
-
-- Invoice ID
-- Financial evaluation
-- AI explanation
-- Model identifier
-- Read-only indicator
-- Audit event ID
-- Request ID
-
-The API also returns an `X-Request-ID` response header for request tracing.
-
-### Health Check
-
-```http
-GET /health
-```
-
-## 8. Project Structure
+## Repository map
 
 ```text
-enterprise-finance-ai-agent/
-|
-+-- backend/
-|   +-- app/
-|   |   +-- agents/
-|   |   +-- mcp/
-|   |   +-- security/
-|   |   +-- services/
-|   |   +-- tools/
-|   |   +-- main.py
-|   |
-|   +-- evaluations/
-|   +-- tests/
-|
-+-- db/
-|   +-- migrations/
-|   +-- seeds/
-|   +-- tests/
-|
-+-- docs/
-|   +-- security/
-|
-+-- scripts/
-|   +-- keycloak_login_test.py
-|   +-- keycloak_investigation_test.py
-|   +-- run_keycloak_isolated_test.py
-|
-+-- requirements.txt
-+-- .env.example
-+-- pytest.ini
-+-- README.md
+backend/
+  app/
+    agents/           LangGraph investigation workflows and audit node
+    mcp/              MCP finance server
+    security/         JWT, RBAC, financial authorization boundaries
+    services/         Matching, approvals, dashboard, audit, LLM integration
+    tools/            Finance tool functions
+    main.py           FastAPI routes
+  evaluations/        Explanation and safety evaluation cases/runners
+  tests/              Backend and security regression tests
+db/
+  migrations/         Schema, approval, audit, and permission migrations
+  seeds/              Synthetic sample and test invoices
+docs/
+  security/           Existing approval trust-boundary and execution design
+frontend/
+  src/pages/          Dashboard, invoices, investigations, approvals, audit
+  src/auth/           Keycloak initialization
+  src/services/       API clients
+  src/test/           Frontend tests
+scripts/              Keycloak and backend security test helpers
+tests/                Additional approval executor integration test
 ```
 
-## 9. Local Development Setup
+## Local development
 
-### Prerequisites
-
-- Python 3.14
-- PostgreSQL
-- Keycloak
-- Ollama
-- Podman
-
-### Step 1: Clone the Repository
+**Prerequisites:** Python (the project has been developed with Python 3.14), Node.js/npm compatible with the checked-in Vite version, PostgreSQL, Keycloak, Ollama, and Podman or equivalent local container tooling. The repository does not currently include a verified one-command environment bootstrap; database migrations, roles, synthetic seed data, and Keycloak realm/client configuration must be prepared separately.
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd enterprise-finance-ai-agent
-```
-
-### Step 2: Create a Virtual Environment
-
-```bash
+# Clone your authorized copy of the repository, then from its root:
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### Step 3: Install Dependencies
-
-```bash
 python -m pip install -r requirements.txt
-```
-
-### Step 4: Configure Environment Variables
-
-```bash
 cp .env.example .env
 ```
 
-Update the local configuration with the appropriate database credentials and Keycloak settings.
-
-Never commit `.env`, passwords, or authentication tokens.
-
-### Step 5: Start the Required Services
-
-Configure and start PostgreSQL, Keycloak, and Ollama using the project's local development configuration.
-
-The current local environment uses:
-
-- PostgreSQL: Port 5433
-- Keycloak: Port 8081
-- Ollama: Port 11434
-
-Pull the configured model:
+Set database, Keycloak, and Ollama variables using `.env.example` as the starting point. Never commit `.env` or credentials. Local development has used PostgreSQL on port `5433`, Keycloak on `8081`, Ollama on `11434`, and FastAPI on `8000`; these are development conventions, not production deployment settings.
 
 ```bash
 ollama pull qwen3:4b-q4_K_M
-```
-
-Ensure that the required database migrations, seed data, permissions, and Keycloak configuration are prepared.
-
-### Step 6: Start the FastAPI Application
-
-From the repository root:
-
-```bash
 PYTHONPATH="$PWD" uvicorn backend.app.main:app --reload
 ```
 
-API documentation:
-
-http://127.0.0.1:8000/docs
-
-## 10. Running Tests
-
-Run the complete automated test suite:
+In a second terminal:
 
 ```bash
-PYTHONPATH="$PWD" python -m pytest -q
+cd frontend
+npm ci
+npm run dev
 ```
 
-The latest recorded regression run completed with:
+The frontend's Vite configuration proxies `/api` to the local FastAPI server. Its Keycloak client is configured for the `northstar-finance` realm and `northstar-finance-api` client, using `check-sso` and PKCE `S256`. Ensure your local Keycloak client and redirect settings match the frontend before testing sign-in. The exact Keycloak/database provisioning procedure should be documented and verified before presenting this as a turnkey setup.
 
-- 152 tests passed.
-- 1 test skipped.
-- 0 test failures.
+## Tests and evaluation
 
-The repository also includes dedicated Keycloak integration scripts under `scripts/`.
+```bash
+# From the repository root
+python -m pytest backend/tests -q
 
-Integration tests require the appropriate local services, credentials, and isolated test database.
-
-Never run database-writing integration tests against production data.
-
-## 11. Security Documentation
-
-Additional security design documentation is available under:
-
-```text
-docs/security/
+# From frontend/
+npm run lint
+npm run build
+npx vitest run
 ```
 
-The application follows a security-first approach with authenticated access, restricted database permissions, controlled AI tool execution, and auditable investigation workflows.
+The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`. Some integration tests require running local services and an isolated test database; do not point database-writing tests at production data.
 
-## 12. Future Enhancements
+Latest local verification: **315 backend tests passed, 9 skipped, and 3 subtests passed**. Frontend verification: **16 tests passed across 4 test files**. `npm run lint` and `npm run build` both completed successfully. Integration tests requiring external services or isolated database configuration may remain skipped.
 
-Planned development areas:
+## Scope and limitations
 
-- React and TypeScript enterprise frontend.
-- Interactive finance investigation dashboard.
-- Invoice exception review interface.
-- Human approval and decision workflows.
-- Audit history visualization.
-- Production deployment and observability.
-- Expanded agent evaluation and monitoring.
+- Uses synthetic finance data and a local development environment; no real customer deployment is claimed.
+- The LangGraph investigation is a fixed workflow, not a general-purpose autonomous agent.
+- AI explanations are assistive and may be imperfect; finance rules and authorization are deterministic.
+- An exception-review decision does not release payment or change the underlying ERP invoice status.
+- Local configuration, database initialization, and Keycloak provisioning are not yet documented as a fully reproducible automated bootstrap.
+- No production uptime, latency, cost-saving, or scale benchmark is claimed.
 
-## 13. Project Objective
+## Further reading
 
-Northstar Finance Intelligence demonstrates how AI agents can be integrated into enterprise financial workflows without sacrificing security, governance, reliability, or human oversight.
+- [System Architecture](docs/architecture.md) — detailed architecture, workflows, security, and deployment considerations
 
-The project focuses on building practical, explainable, and auditable AI systems that solve real enterprise problems.
+
+- [`docs/security/approval-trust-boundary.md`](docs/security/approval-trust-boundary.md) — approval trust boundary
+- [`docs/security/approval-execution-design.md`](docs/security/approval-execution-design.md) — approval execution design
+- `backend/evaluations/` — finance explanation and safety evaluation code
 
 ---
 
-**Northstar Finance Intelligence | Enterprise AI Engineering Portfolio Project**
+**Northstar Finance Intelligence** is a portfolio project demonstrating end-to-end, business-oriented AI application engineering: from finance workflow decomposition and data integration to agent orchestration, full-stack delivery, security controls, and testable human oversight.
