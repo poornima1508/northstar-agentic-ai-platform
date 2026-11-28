@@ -100,6 +100,29 @@ class ApprovalDatabaseTests(unittest.TestCase):
 
 
 
+
+    def test_role_activation_failure_rolls_back_and_closes(self):
+        with patch.dict(os.environ, {
+            "APPROVAL_DB_USER": "northstar_approval_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                connection = connect.return_value
+                cursor = connection.cursor.return_value.__enter__.return_value
+                cursor.execute.side_effect = RuntimeError(
+                    "Role activation failed"
+                )
+
+                with self.assertRaisesRegex(
+                    RuntimeError, "Role activation failed"
+                ):
+                    get_approval_connection()
+
+                connection.rollback.assert_called_once()
+                connection.close.assert_called_once()
+
     def test_production_database_accepted(self):
         with patch.dict(os.environ, {
             "NORTHSTAR_ENV": "production",
@@ -121,6 +144,76 @@ class ApprovalDatabaseTests(unittest.TestCase):
         with patch.dict(os.environ, {
             "NORTHSTAR_ENV": "production",
             "APPROVAL_DB_USER": "northstar_approval_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance_test",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                with self.assertRaises(ValueError):
+                    get_approval_connection()
+                connect.assert_not_called()
+
+
+    def test_isolated_test_login_activates_test_executor(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "test",
+            "APPROVAL_DB_USER": "northstar_approval_test_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance_test",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                get_approval_connection()
+                self.assertEqual(
+                    connect.call_args.kwargs["user"],
+                    "northstar_approval_test_login",
+                )
+                self.assertEqual(
+                    connect.call_args.kwargs["dbname"],
+                    "northstar_finance_test",
+                )
+                cursor = (
+                    connect.return_value.cursor.return_value
+                    .__enter__.return_value
+                )
+                cursor.execute.assert_called_once_with(
+                    "SET LOCAL ROLE northstar_approval_test_executor"
+                )
+
+    def test_production_rejects_isolated_test_login(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "production",
+            "APPROVAL_DB_USER": "northstar_approval_test_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                with self.assertRaises(ValueError):
+                    get_approval_connection()
+                connect.assert_not_called()
+
+    def test_test_environment_rejects_production_database(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "test",
+            "APPROVAL_DB_USER": "northstar_approval_test_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                with self.assertRaises(ValueError):
+                    get_approval_connection()
+                connect.assert_not_called()
+
+    def test_development_rejects_isolated_test_login(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "development",
+            "APPROVAL_DB_USER": "northstar_approval_test_login",
             "APPROVAL_DB_PASSWORD": "test-placeholder",
             "APPROVAL_DB_NAME": "northstar_finance_test",
         }):

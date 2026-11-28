@@ -26,13 +26,45 @@ def test_finance_reader_least_privilege():
 
     from contextlib import closing
 
-    approved_tables = (
-        "supplier_invoices",
-        "supplier_invoice_lines",
-        "purchase_order_lines",
-        "goods_receipts",
-        "goods_receipt_lines",
-    )
+    approved_columns = {
+        "supplier_invoices": [
+            "invoice_id", "status",
+        ],
+        "supplier_invoice_lines": [
+            "invoice_line_id", "invoice_id", "po_id",
+            "po_line_id", "line_number",
+            "quantity_invoiced", "unit_price",
+        ],
+        "purchase_order_lines": [
+            "po_id", "po_line_id", "item_description",
+            "quantity_ordered", "unit_price",
+        ],
+        "goods_receipts": [
+            "receipt_id", "po_id", "status",
+        ],
+        "goods_receipt_lines": [
+            "receipt_id", "po_id", "po_line_id",
+            "quantity_received",
+        ],
+    }
+
+    restricted_columns = {
+        "supplier_invoices": [
+            "supplier_id", "total_amount", "currency_code",
+        ],
+        "supplier_invoice_lines": [
+            "line_total", "created_at",
+        ],
+        "purchase_order_lines": [
+            "item_code", "line_total", "created_at",
+        ],
+        "goods_receipts": [
+            "receipt_date", "warehouse_code", "received_by",
+        ],
+        "goods_receipt_lines": [
+            "quantity_rejected", "created_at",
+        ],
+    }
 
     with closing(get_finance_reader_connection()) as connection:
         with connection.cursor() as cursor:
@@ -45,7 +77,9 @@ def test_finance_reader_least_privilege():
             assert login == "northstar_finance_reader_login"
             assert role == "northstar_finance_reader"
 
-            for table in approved_tables:
+            approved_count = 0
+
+            for table, columns in approved_columns.items():
                 cursor.execute(
                     """
                     SELECT
@@ -54,19 +88,91 @@ def test_finance_reader_least_privilege():
                         has_table_privilege(current_user, %s, 'UPDATE'),
                         has_table_privilege(current_user, %s, 'DELETE')
                     """,
-                    (
-                        f"public.{table}",
-                        f"public.{table}",
-                        f"public.{table}",
-                        f"public.{table}",
-                    ),
+                    tuple(f"public.{table}" for _ in range(4)),
                 )
-                can_read, can_insert, can_update, can_delete = cursor.fetchone()
 
-                assert can_read, f"SELECT denied on {table}"
-                assert not can_insert, f"INSERT permitted on {table}"
-                assert not can_update, f"UPDATE permitted on {table}"
-                assert not can_delete, f"DELETE permitted on {table}"
+                privileges = cursor.fetchone()
+
+                assert privileges == (False, False, False, False), (
+                    f"Unexpected table-level privileges on {table}: "
+                    f"{privileges}"
+                )
+
+                for column in columns:
+                    cursor.execute(
+                        """
+                        SELECT has_column_privilege(
+                            current_user, %s, %s, 'SELECT'
+                        )
+                        """,
+                        (f"public.{table}", column),
+                    )
+
+                    assert cursor.fetchone()[0], (
+                        f"SELECT denied on approved column "
+                        f"{table}.{column}"
+                    )
+                    approved_count += 1
+
+                for column in restricted_columns[table]:
+                    cursor.execute(
+                        """
+                        SELECT has_column_privilege(
+                            current_user, %s, %s, 'SELECT'
+                        )
+                        """,
+                        (f"public.{table}", column),
+                    )
+
+                    assert not cursor.fetchone()[0], (
+                        f"Unauthorized SELECT permitted on "
+                        f"{table}.{column}"
+                    )
+
+            assert approved_count == 21, (
+                f"Expected 21 approved columns, found {approved_count}"
+            )
+
+            # Check every actual column, including newly added columns.
+            for table, allowed in approved_columns.items():
+                cursor.execute(
+                    """
+                    SELECT a.attname
+                    FROM pg_catalog.pg_attribute AS a
+                    JOIN pg_catalog.pg_class AS c
+                      ON c.oid = a.attrelid
+                    JOIN pg_catalog.pg_namespace AS n
+                      ON n.oid = c.relnamespace
+                    WHERE n.nspname = 'public'
+                      AND c.relname = %s
+                      AND c.relkind IN ('r', 'p')
+                      AND a.attnum > 0
+                      AND NOT a.attisdropped
+                    ORDER BY a.attnum
+                    """,
+                    (table,),
+                )
+                actual_columns = [row[0] for row in cursor.fetchall()]
+                assert actual_columns, f"No columns found for {table}"
+                assert set(allowed).issubset(actual_columns), (
+                    f"Approved column missing from {table}"
+                )
+
+                for column in actual_columns:
+                    cursor.execute(
+                        """
+                        SELECT has_column_privilege(
+                            current_user, %s, %s, 'SELECT'
+                        )
+                        """,
+                        (f"public.{table}", column),
+                    )
+                    actual_access = cursor.fetchone()[0]
+                    expected_access = column in allowed
+                    assert actual_access == expected_access, (
+                        f"Unexpected SELECT access for {table}.{column}: "
+                        f"expected={expected_access}, actual={actual_access}"
+                    )
 
             for table in (
                 "invoice_approval_requests",

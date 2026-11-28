@@ -21,22 +21,40 @@ def get_approval_connection():
             "Approval executor requires explicit database credentials."
         )
 
-    if user != "northstar_approval_login":
-        raise ValueError(
-            "Approval executor requires the dedicated login account."
-        )
-
     environment = os.environ.get("NORTHSTAR_ENV")
 
     if environment == "production":
+        if user != "northstar_approval_login":
+            raise ValueError(
+                "Production approval executor requires the dedicated login."
+            )
         if database != "northstar_finance":
             raise ValueError(
                 "Production approval executor requires northstar_finance."
             )
-    elif database != "northstar_finance_test":
-        raise ValueError(
-            "Non-production approval executor must use the test database."
-        )
+        executor_role = "northstar_approval_executor"
+
+    elif environment == "test":
+        if user != "northstar_approval_test_login":
+            raise ValueError(
+                "Test approval executor requires the isolated test login."
+            )
+        if database != "northstar_finance_test":
+            raise ValueError(
+                "Test approval executor requires northstar_finance_test."
+            )
+        executor_role = "northstar_approval_test_executor"
+
+    else:
+        if user != "northstar_approval_login":
+            raise ValueError(
+                "Approval executor requires the dedicated login account."
+            )
+        if database != "northstar_finance_test":
+            raise ValueError(
+                "Non-production approval executor must use the test database."
+            )
+        executor_role = "northstar_approval_executor"
 
     connection = psycopg.connect(
         host=config["DB_HOST"],
@@ -50,7 +68,7 @@ def get_approval_connection():
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                "SET LOCAL ROLE northstar_approval_executor"
+                "SET LOCAL ROLE " + executor_role
             )
     except Exception:
         connection.rollback()

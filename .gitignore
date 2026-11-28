@@ -36,3 +36,6 @@ dist/
 .coverage
 coverage/
 .vite/
+
+# Dedicated Finance Reader credentials
+.finance_reader_password
