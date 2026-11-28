@@ -14,6 +14,22 @@ Follow a synthetic supplier invoice through deterministic exception detection, l
 
 The walkthrough documents invoice `INV-10482`, including a 15% price variance, a 50-unit receipt shortage, and a recorded human rejection without financial execution.
 
+## Application screenshots
+
+The following screenshots were captured from the verified local application using synthetic financial data.
+
+### AI investigation overview
+
+![Northstar AI investigation overview](docs/screenshots/01-investigation-overview.png)
+
+### Financial evidence and AI explanation
+
+![Northstar financial exceptions and AI explanation](docs/screenshots/02-financial-evidence-ai-summary.png)
+
+### Compliance and human-review safeguards
+
+![Northstar compliance review and human oversight](docs/screenshots/03-compliance-human-review.png)
+
 ## What the application does
 
 The React application provides workspaces for finance metrics, invoices, invoice investigations, approvals, and audit history. A typical investigation begins with a supplier invoice and its related purchase order and goods-receipt records:
