@@ -76,5 +76,32 @@ class TestAuditService(unittest.TestCase):
         )
 
 
+    @patch("backend.app.services.audit_service.get_connection")
+    def test_database_insert_failure_propagates(self, mock_get_connection):
+        connection = MagicMock()
+        cursor = MagicMock()
+        mock_get_connection.return_value.__enter__.return_value = connection
+        connection.cursor.return_value.__enter__.return_value = cursor
+
+        database_error = RuntimeError("Simulated audit insert failure")
+        cursor.execute.side_effect = database_error
+
+        with self.assertRaisesRegex(RuntimeError, "Simulated audit insert failure"):
+            record_audit_event(
+                invoice_id="INV-10482",
+                event_type="INVESTIGATION_COMPLETED",
+                actor_id="finance-agent",
+                actor_type="AI_AGENT",
+                event_data={"evaluation_status": "BLOCKED"},
+                request_id="req-failure-001",
+            )
+
+        cursor.execute.assert_called_once()
+        mock_get_connection.return_value.__exit__.assert_called_once()
+        exit_args = mock_get_connection.return_value.__exit__.call_args.args
+        self.assertIs(exit_args[0], RuntimeError)
+        self.assertIs(exit_args[1], database_error)
+
+
 if __name__ == "__main__":
     unittest.main()
