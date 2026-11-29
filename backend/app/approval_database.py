@@ -57,8 +57,16 @@ def get_approval_connection():
         executor_role = "northstar_approval_executor"
 
     connection = psycopg.connect(
-        host=config["DB_HOST"],
-        port=config["DB_PORT"],
+        host=(
+            os.environ.get("DB_HOST") or config["DB_HOST"]
+            if environment == "test"
+            else config["DB_HOST"]
+        ),
+        port=(
+            os.environ.get("DB_PORT") or config["DB_PORT"]
+            if environment == "test"
+            else config["DB_PORT"]
+        ),
         dbname=database,
         user=user,
         password=password,

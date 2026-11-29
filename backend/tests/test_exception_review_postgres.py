@@ -93,7 +93,7 @@ def test_create_exception_review_request_rolls_back():
             assert cursor.fetchone()[0] == 0
 
 
-def test_approve_exception_review_with_audit_and_rollback():
+def test_approve_exception_review_audit_events_and_transaction_rollback():
     """Verify a real approval decision and audit events without committing."""
 
     from backend.app.services.approval_service import decide_approval_request

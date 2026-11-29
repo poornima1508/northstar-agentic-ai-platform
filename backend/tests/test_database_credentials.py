@@ -65,5 +65,33 @@ class TestDatabaseCredentials(unittest.TestCase):
         self.assertEqual(kwargs["dbname"], "northstar_finance")
 
 
+    @patch("backend.app.database.psycopg.connect")
+    @patch("backend.app.database.load_db_config")
+    def test_test_environment_uses_explicit_host_and_port(
+        self, mock_config, mock_connect
+    ):
+        mock_config.return_value = self.config
+
+        with patch.dict(
+            os.environ,
+            {
+                "NORTHSTAR_ENV": "test",
+                "DB_HOST": "127.0.0.1",
+                "DB_PORT": "5434",
+                "DB_NAME": "northstar_finance_test",
+                "DB_USER": "northstar_api_login",
+                "DB_PASSWORD": "mock_api_password",
+            },
+            clear=True,
+        ):
+            get_connection()
+
+        kwargs = mock_connect.call_args.kwargs
+        self.assertEqual(kwargs["host"], "127.0.0.1")
+        self.assertEqual(kwargs["port"], "5434")
+        self.assertEqual(kwargs["dbname"], "northstar_finance_test")
+        self.assertEqual(kwargs["user"], "northstar_api_login")
+
+
 if __name__ == "__main__":
     unittest.main()

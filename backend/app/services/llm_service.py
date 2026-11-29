@@ -6,7 +6,7 @@ from ollama import Client, ResponseError
 
 
 MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen3:4b-q4_K_M")
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+OLLAMA_HOST = os.getenv("OLLAMA_HOST", 'http://127.0.0.1:11434')
 
 SYSTEM_PROMPT = """
 You are Northstar Finance Intelligence, an enterprise
