@@ -136,4 +136,11 @@ async def fetch_invoice_evaluation(invoice_id: str) -> dict:
             if line.get("status") not in allowed_line_statuses:
                 raise ValueError("Invalid MCP invoice line status.")
 
+            exceptions = line.get("exceptions")
+            if not isinstance(exceptions, list) or any(
+                not isinstance(exception, str)
+                for exception in exceptions
+            ):
+                raise ValueError("Invalid MCP invoice line exceptions.")
+
         return data
