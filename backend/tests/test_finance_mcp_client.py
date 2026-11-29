@@ -326,5 +326,53 @@ class FinanceMCPClientValidationTests(unittest.TestCase):
         self.assertEqual(mock_client.call_args.args[0], mock_transport.return_value)
 
 
+    @patch(
+        "backend.app.services.finance_mcp_client.resolve_finance_reader_credentials"
+    )
+    @patch("backend.app.services.finance_mcp_client.Client")
+    def test_rejects_invalid_invoice_line_exceptions(
+        self, mock_client, mock_credentials
+    ):
+        """Reject malformed exception data before compliance processing."""
+
+        mock_credentials.return_value = {
+            "NORTHSTAR_ENV": "test",
+            "DB_HOST": "localhost",
+            "DB_PORT": "5433",
+            "FINANCE_READER_DB_USER": "northstar_finance_reader_login",
+            "FINANCE_READER_DB_PASSWORD": "test-placeholder",
+            "FINANCE_READER_DB_NAME": "northstar_finance_test",
+        }
+
+        response = MagicMock()
+        response.is_error = False
+        response.structured_content = {
+            "evaluation": {
+                "invoice_id": "INV-10482",
+                "evaluation_status": "BLOCKED",
+                "line_count": 1,
+                "lines": [
+                    {
+                        "status": "BLOCKED",
+                        "exceptions": None,
+                    }
+                ],
+            }
+        }
+
+        client = AsyncMock()
+        client.call_tool.return_value = response
+        mock_client.return_value.__aenter__ = AsyncMock(return_value=client)
+        mock_client.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        with self.assertRaisesRegex(ValueError, "invoice line exceptions"):
+            asyncio.run(fetch_invoice_evaluation("INV-10482"))
+
+        client.call_tool.assert_awaited_once_with(
+            "evaluate_finance_invoice",
+            {"invoice_id": "INV-10482"},
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
