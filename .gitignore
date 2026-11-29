@@ -39,3 +39,13 @@ coverage/
 
 # Dedicated Finance Reader credentials
 .finance_reader_password
+
+# Playwright test artifacts
+playwright-report/
+test-results/
+
+# Vitest cache
+.vitest-cache/
+
+# Additional coverage artifacts
+.nyc_output/

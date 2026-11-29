@@ -233,28 +233,48 @@ npm run dev
 
 The frontend's Vite configuration proxies `/api` to the local FastAPI server. Its Keycloak client is configured for the `northstar-finance` realm and `northstar-finance-api` client, using `check-sso` and PKCE `S256`. Ensure your local Keycloak client and redirect settings match the frontend before testing sign-in. The exact Keycloak/database provisioning procedure should be documented and verified before presenting this as a turnkey setup.
 
+
 ## Tests and evaluation
 
-```bash
-# From the repository root
-python -m pytest backend/tests -q
+Run backend regression tests from the repository root:
 
-# From frontend/
+```bash
+.venv/bin/python -m pytest backend/tests/ -q -rs
+```
+
+Run frontend checks from `frontend/`:
+
+```bash
 npm run lint
 npm run build
 npx vitest run
+npx playwright test
 ```
 
-The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`. Some integration tests require running local services and an isolated test database; do not point database-writing tests at production data.
+The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`.
 
-Latest local verification:
-- **Backend regression:** 315 passed, 10 skipped, and 3 subtests passed.
-- **Database security:** 3 passed, 1 skipped using the restricted API database account.
-- **Live multi-agent integration:** 1 passed using the isolated `northstar_finance_test` database, real MCP evidence retrieval, LangGraph orchestration, local Ollama/Qwen3 inference, and independently verified PostgreSQL audit persistence.
-- **Frontend:** 16 tests passed across 4 test files.
-- **Code quality and build:** Frontend ESLint and TypeScript/Vite production build completed successfully.
+Some integration tests require running local services and an isolated test database. Never run database-writing integration tests against production data.
 
-The live multi-agent test is implemented in `backend/tests/test_multi_agent_live_end_to_end.py`. It is opt-in through `NORTHSTAR_RUN_LIVE_GRAPH_TESTS=1` and requires the isolated test database, correctly configured restricted database credentials, and running local services. Standard regression runs skip this test unless explicitly enabled. Never run database-writing integration tests against production data.
+### Latest local verification — November 29, 2026
+
+- **Backend regression:** 330 passed, 7 skipped, 3 subtests passed.
+- **Frontend E2E:** 13 Playwright tests passed.
+- **Frontend production build:** TypeScript compilation and Vite production build successful.
+- **Security:** Authentication, JWT validation, RBAC, approval-role separation, and financial authorization regression tests passed.
+- **Database isolation:** Approval test executor isolation test passed.
+
+The backend regression run produced 13 third-party deprecation warnings from LangSmith. No test failures occurred.
+
+Live multi-agent integration tests are opt-in and require the isolated test database and running local services. Their results are separate from the standard regression results.
+
+
+To explicitly run the live multi-agent integration test, configure the isolated API test database, start the required local services, and set `NORTHSTAR_RUN_LIVE_GRAPH_TESTS=1` before running:
+
+```bash
+.venv/bin/python -m pytest backend/tests/test_multi_agent_live_end_to_end.py -v
+```
+
+The test requires `DB_HOST=127.0.0.1` and `DB_PORT=5434`. It exercises the real MCP, LangGraph, Ollama, and PostgreSQL audit workflow. Do not run it against the development or production database.
 
 ## Scope and limitations
 
