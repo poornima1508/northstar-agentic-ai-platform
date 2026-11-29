@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Playwright E2E test artifacts
+playwright-report/
+test-results/
+blob-report/

@@ -1,5 +1,7 @@
 """Rollback-only PostgreSQL connection for isolated integration tests."""
 
+import os
+
 from backend.app import database
 
 
@@ -11,14 +13,43 @@ class RollbackOnlyConnection:
 
         self._before_rollback = before_rollback
 
+
+        if os.environ.get("NORTHSTAR_RUN_LIVE_GRAPH_TESTS") == "1":
+            required = {
+                "NORTHSTAR_ENV": "test",
+                "DB_HOST": "127.0.0.1",
+                "DB_PORT": "5434",
+                "DB_NAME": "northstar_finance_test",
+            }
+            if any(os.environ.get(key) != value for key, value in required.items()):
+                raise RuntimeError(
+                    "Live graph test requires isolated PostgreSQL."
+                )
+            if not all(
+                os.environ.get(key)
+                for key in ("ROLLBACK_DB_USER", "ROLLBACK_DB_PASSWORD")
+            ):
+                raise RuntimeError(
+                    "Live graph test requires explicit rollback credentials."
+                )
+
         config = database.load_db_config()
 
+        dbname = os.environ.get("DB_NAME") or "northstar_finance_test"
+        if dbname != "northstar_finance_test":
+            raise RuntimeError(
+                "Rollback helper only permits the test database."
+            )
+
         self._connection = psycopg.connect(
-            host=config["DB_HOST"],
-            port=config["DB_PORT"],
-            dbname="northstar_finance_test",
-            user=config["DB_USER"],
-            password=config["DB_PASSWORD"],
+            host=os.environ.get("DB_HOST") or config["DB_HOST"],
+            port=os.environ.get("DB_PORT") or config["DB_PORT"],
+            dbname=dbname,
+            user=os.environ.get("ROLLBACK_DB_USER") or config["DB_USER"],
+            password=(
+                os.environ.get("ROLLBACK_DB_PASSWORD")
+                or config["DB_PASSWORD"]
+            ),
             connect_timeout=5,
         )
 

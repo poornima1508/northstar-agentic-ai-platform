@@ -26,6 +26,14 @@ INVOICE_ID = "INV-10482"
 def test_live_multi_agent_investigation_and_audit():
     """Exercise real MCP, LangGraph, Ollama, and PostgreSQL audit."""
 
+    if (
+        os.environ.get("DB_HOST") != "127.0.0.1"
+        or os.environ.get("DB_PORT") != "5434"
+    ):
+        raise RuntimeError(
+            "Live test requires isolated API database endpoint."
+        )
+
     assert os.environ.get("NORTHSTAR_ENV") == "test"
     assert os.environ.get("DB_NAME") == TEST_DATABASE
     assert os.environ.get("DB_USER") == API_ACCOUNT
@@ -36,6 +44,14 @@ def test_live_multi_agent_investigation_and_audit():
     assert reader["NORTHSTAR_ENV"] == "test"
     assert reader["FINANCE_READER_DB_NAME"] == TEST_DATABASE
     assert reader["FINANCE_READER_DB_USER"] == READER_ACCOUNT
+
+    if (
+        reader["DB_HOST"] != "127.0.0.1"
+        or str(reader["DB_PORT"]) != "5434"
+    ):
+        raise RuntimeError(
+            "Live test requires isolated Finance Reader endpoint."
+        )
 
     # Verify the actual audit-writing database identity.
     with get_connection() as connection:

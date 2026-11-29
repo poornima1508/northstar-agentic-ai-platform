@@ -182,6 +182,34 @@ class ApprovalDatabaseTests(unittest.TestCase):
                     "SET LOCAL ROLE northstar_approval_test_executor"
                 )
 
+    def test_isolated_environment_uses_database_host_and_port_overrides(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "test",
+            "DB_HOST": "127.0.0.1",
+            "DB_PORT": "5434",
+            "APPROVAL_DB_USER": "northstar_approval_test_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance_test",
+        }):
+            with patch(
+                "backend.app.approval_database.psycopg.connect"
+            ) as connect:
+                get_approval_connection()
+
+                connect.assert_called_once()
+                self.assertEqual(
+                    connect.call_args.kwargs["host"],
+                    "127.0.0.1",
+                )
+                self.assertEqual(
+                    str(connect.call_args.kwargs["port"]),
+                    "5434",
+                )
+                self.assertEqual(
+                    connect.call_args.kwargs["dbname"],
+                    "northstar_finance_test",
+                )
+
     def test_production_rejects_isolated_test_login(self):
         with patch.dict(os.environ, {
             "NORTHSTAR_ENV": "production",

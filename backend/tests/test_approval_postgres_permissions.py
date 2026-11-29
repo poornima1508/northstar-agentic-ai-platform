@@ -9,9 +9,15 @@ from backend.app.approval_database import get_approval_connection
 
 class TestApprovalPostgresPermissions(unittest.TestCase):
 
-    def test_restricted_api_cannot_modify_approval_decisions(self):
+    def require_test_environment(self):
+        if os.environ.get("NORTHSTAR_ENV") != "test":
+            self.skipTest("Requires NORTHSTAR_ENV=test")
+
         if os.environ.get("DB_NAME") != "northstar_finance_test":
-            self.skipTest("Requires explicit test database configuration")
+            self.skipTest("Requires test database")
+
+    def test_restricted_api_cannot_modify_approval_decisions(self):
+        self.require_test_environment()
 
         if os.environ.get("DB_USER") != "northstar_api_login":
             self.skipTest("Requires restricted API database credentials")
@@ -40,11 +46,13 @@ class TestApprovalPostgresPermissions(unittest.TestCase):
         self.assertFalse(can_delete)
 
     def test_approval_executor_has_only_required_permissions(self):
+        self.require_test_environment()
+
         if os.environ.get("APPROVAL_DB_NAME") != "northstar_finance_test":
             self.skipTest("Requires approval test database")
 
-        if os.environ.get("APPROVAL_DB_USER") != "northstar_approval_login":
-            self.skipTest("Requires dedicated approval login")
+        if os.environ.get("APPROVAL_DB_USER") != "northstar_approval_test_login":
+            self.skipTest("Requires isolated approval test login")
 
         if not os.environ.get("APPROVAL_DB_PASSWORD"):
             self.skipTest("Requires approval executor password")
@@ -139,8 +147,8 @@ class TestApprovalPostgresPermissions(unittest.TestCase):
         ) = result
 
         self.assertEqual(database, "northstar_finance_test")
-        self.assertEqual(login_role, "northstar_approval_login")
-        self.assertEqual(effective_role, "northstar_approval_executor")
+        self.assertEqual(login_role, "northstar_approval_test_login")
+        self.assertEqual(effective_role, "northstar_approval_test_executor")
 
         self.assertFalse(full_select)
         self.assertTrue(invoice_id)

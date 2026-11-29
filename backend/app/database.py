@@ -56,8 +56,16 @@ def get_connection():
         )
 
     return psycopg.connect(
-        host=config["DB_HOST"],
-        port=config["DB_PORT"],
+        host=(
+            os.environ.get("DB_HOST") or config["DB_HOST"]
+            if os.environ.get("NORTHSTAR_ENV") == "test"
+            else config["DB_HOST"]
+        ),
+        port=(
+            os.environ.get("DB_PORT") or config["DB_PORT"]
+            if os.environ.get("NORTHSTAR_ENV") == "test"
+            else config["DB_PORT"]
+        ),
         dbname=os.environ.get("DB_NAME") or config["DB_NAME"],
         user=override_user or config["DB_USER"],
         password=override_password or config["DB_PASSWORD"],
