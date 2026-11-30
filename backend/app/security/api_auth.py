@@ -25,11 +25,22 @@ def get_jwt_authenticator() -> JWTAuthenticator:
         os.environ.get("NORTHSTAR_OIDC_ALLOW_LOCAL_HTTP", "") == "true"
     )
 
+    clock_skew_raw = os.environ.get(
+        "NORTHSTAR_OIDC_CLOCK_SKEW_SECONDS", "0"
+    )
+    if not clock_skew_raw.isascii() or not clock_skew_raw.isdecimal():
+        raise ValueError("OIDC clock skew must be an integer from 0 to 5")
+
+    clock_skew_seconds = int(clock_skew_raw)
+    if clock_skew_seconds > 5:
+        raise ValueError("OIDC clock skew must be an integer from 0 to 5")
+
     return JWTAuthenticator(
         issuer=issuer,
         audience=audience,
         jwks_url=jwks_url,
         allow_local_http=allow_local_http,
+        clock_skew_seconds=clock_skew_seconds,
     )
 
 

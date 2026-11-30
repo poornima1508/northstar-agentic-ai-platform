@@ -194,6 +194,7 @@ def main():
             f"{ISSUER}/protocol/openid-connect/certs"
         ),
         allow_local_http=True,
+        clock_skew_seconds=2,
     )
 
     claims = authenticator.verify_token(access_token)

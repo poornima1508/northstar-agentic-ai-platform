@@ -19,6 +19,7 @@ class JWTAuthenticator:
         audience: str,
         jwks_url: str,
         allow_local_http: bool = False,
+        clock_skew_seconds: int = 0,
     ):
         if not all(
             isinstance(value, str) and value.strip()
@@ -30,6 +31,8 @@ class JWTAuthenticator:
 
         if type(allow_local_http) is not bool:
             raise ValueError("allow_local_http must be a boolean.")
+        if type(clock_skew_seconds) is not int or not 0 <= clock_skew_seconds <= 5:
+            raise ValueError("clock_skew_seconds must be an integer from 0 to 5.")
 
         for label, url in (("Issuer", issuer), ("JWKS URL", jwks_url)):
             try:
@@ -64,6 +67,7 @@ class JWTAuthenticator:
 
         self.issuer = issuer
         self.audience = audience
+        self.clock_skew_seconds = clock_skew_seconds
         self.jwks_client = PyJWKClient(jwks_url)
 
     def verify_token(self, token: str) -> dict:
@@ -91,7 +95,7 @@ class JWTAuthenticator:
                         "sub",
                     ]
                 },
-                leeway=0,
+                leeway=self.clock_skew_seconds,
             )
 
         except (PyJWTError, ValueError) as exc:

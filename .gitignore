@@ -49,3 +49,15 @@ test-results/
 
 # Additional coverage artifacts
 .nyc_output/
+
+# Northstar isolated database credentials
+.northstar-*-password
+
+# Local TLS certificates and private keys
+/security/tls/
+
+# Local Keycloak backups (may contain credentials)
+/security/keycloak-backups/
+
+# Temporary Markdown documentation backups
+*.backup.md
