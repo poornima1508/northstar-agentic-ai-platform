@@ -1,0 +1,53 @@
+# Git
+.git/
+.gitignore
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+.*-password
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage/
+
+# Node.js and frontend builds
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# Database backups
+*.dump
+*.sql
+*.sql.gz
+
+# macOS
+.DS_Store
+
+# Test artifacts
+playwright-report/
+test-results/
+.vitest-cache/
+
+# Temporary files
+*.bak
+*.backup
+*.before-blocked
+
+# Northstar local database credentials
+.api_login_password
+.approval_executor_password
+.finance_reader_password
+.northstar-*-password
+
+# Local security artifacts
+security/

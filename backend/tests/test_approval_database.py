@@ -1,7 +1,9 @@
+
 """Security tests for the dedicated approval database connection."""
 
 import os
 import unittest
+
 from unittest.mock import patch
 
 from backend.app.approval_database import get_approval_connection
@@ -18,6 +20,7 @@ class ApprovalDatabaseTests(unittest.TestCase):
             },
             clear=True,
         )
+
         self.environment.start()
         self.addCleanup(self.environment.stop)
 
@@ -31,13 +34,10 @@ class ApprovalDatabaseTests(unittest.TestCase):
             connect.assert_not_called()
 
     def test_administrator_credentials_rejected(self):
-        with patch.dict(
-            os.environ,
-            {
-                "APPROVAL_DB_USER": "northstar_admin",
-                "APPROVAL_DB_PASSWORD": "test-placeholder",
-            },
-        ):
+        with patch.dict(os.environ, {
+            "APPROVAL_DB_USER": "northstar_admin",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+        }):
             with patch(
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
@@ -47,13 +47,10 @@ class ApprovalDatabaseTests(unittest.TestCase):
                 connect.assert_not_called()
 
     def test_general_api_credentials_rejected(self):
-        with patch.dict(
-            os.environ,
-            {
-                "APPROVAL_DB_USER": "northstar_api_login",
-                "APPROVAL_DB_PASSWORD": "test-placeholder",
-            },
-        ):
+        with patch.dict(os.environ, {
+            "APPROVAL_DB_USER": "northstar_api_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+        }):
             with patch(
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
@@ -63,14 +60,11 @@ class ApprovalDatabaseTests(unittest.TestCase):
                 connect.assert_not_called()
 
     def test_nonproduction_database_restriction(self):
-        with patch.dict(
-            os.environ,
-            {
-                "APPROVAL_DB_USER": "northstar_approval_login",
-                "APPROVAL_DB_PASSWORD": "test-placeholder",
-                "APPROVAL_DB_NAME": "northstar_finance",
-            },
-        ):
+        with patch.dict(os.environ, {
+            "APPROVAL_DB_USER": "northstar_approval_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance",
+        }):
             with patch(
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
@@ -79,27 +73,21 @@ class ApprovalDatabaseTests(unittest.TestCase):
 
                 connect.assert_not_called()
 
-
     def test_dedicated_login_assumes_executor_role(self):
-        with patch.dict(
-            os.environ,
-            {
-                "APPROVAL_DB_USER": "northstar_approval_login",
-                "APPROVAL_DB_PASSWORD": "test-placeholder",
-            },
-        ):
+        with patch.dict(os.environ, {
+            "APPROVAL_DB_USER": "northstar_approval_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+        }):
             with patch(
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
                 get_approval_connection()
 
                 connect.assert_called_once()
+
                 connect.return_value.cursor.return_value.__enter__.return_value.execute.assert_called_once_with(
                     "SET LOCAL ROLE northstar_approval_executor"
                 )
-
-
-
 
     def test_role_activation_failure_rolls_back_and_closes(self):
         with patch.dict(os.environ, {
@@ -110,7 +98,12 @@ class ApprovalDatabaseTests(unittest.TestCase):
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
                 connection = connect.return_value
-                cursor = connection.cursor.return_value.__enter__.return_value
+
+                cursor = (
+                    connection.cursor.return_value
+                    .__enter__.return_value
+                )
+
                 cursor.execute.side_effect = RuntimeError(
                     "Role activation failed"
                 )
@@ -126,18 +119,39 @@ class ApprovalDatabaseTests(unittest.TestCase):
     def test_production_database_accepted(self):
         with patch.dict(os.environ, {
             "NORTHSTAR_ENV": "production",
+            "DB_HOST": "northstar-postgres",
+            "DB_PORT": "5432",
             "APPROVAL_DB_USER": "northstar_approval_login",
             "APPROVAL_DB_PASSWORD": "test-placeholder",
             "APPROVAL_DB_NAME": "northstar_finance",
-        }):
+        }, clear=True):
             with patch(
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
                 get_approval_connection()
+
                 connect.assert_called_once()
+
+                settings = connect.call_args.kwargs
+
                 self.assertEqual(
-                    connect.call_args.kwargs["dbname"],
+                    settings["dbname"],
                     "northstar_finance",
+                )
+
+                self.assertEqual(
+                    settings["host"],
+                    "northstar-postgres",
+                )
+
+                self.assertEqual(
+                    str(settings["port"]),
+                    "5432",
+                )
+
+                self.assertEqual(
+                    settings["user"],
+                    "northstar_approval_login",
                 )
 
     def test_production_rejects_test_database(self):
@@ -152,8 +166,8 @@ class ApprovalDatabaseTests(unittest.TestCase):
             ) as connect:
                 with self.assertRaises(ValueError):
                     get_approval_connection()
-                connect.assert_not_called()
 
+                connect.assert_not_called()
 
     def test_isolated_test_login_activates_test_executor(self):
         with patch.dict(os.environ, {
@@ -166,18 +180,22 @@ class ApprovalDatabaseTests(unittest.TestCase):
                 "backend.app.approval_database.psycopg.connect"
             ) as connect:
                 get_approval_connection()
+
                 self.assertEqual(
                     connect.call_args.kwargs["user"],
                     "northstar_approval_test_login",
                 )
+
                 self.assertEqual(
                     connect.call_args.kwargs["dbname"],
                     "northstar_finance_test",
                 )
+
                 cursor = (
                     connect.return_value.cursor.return_value
                     .__enter__.return_value
                 )
+
                 cursor.execute.assert_called_once_with(
                     "SET LOCAL ROLE northstar_approval_test_executor"
                 )
@@ -197,14 +215,17 @@ class ApprovalDatabaseTests(unittest.TestCase):
                 get_approval_connection()
 
                 connect.assert_called_once()
+
                 self.assertEqual(
                     connect.call_args.kwargs["host"],
                     "127.0.0.1",
                 )
+
                 self.assertEqual(
                     str(connect.call_args.kwargs["port"]),
                     "5434",
                 )
+
                 self.assertEqual(
                     connect.call_args.kwargs["dbname"],
                     "northstar_finance_test",
@@ -222,6 +243,7 @@ class ApprovalDatabaseTests(unittest.TestCase):
             ) as connect:
                 with self.assertRaises(ValueError):
                     get_approval_connection()
+
                 connect.assert_not_called()
 
     def test_test_environment_rejects_production_database(self):
@@ -236,6 +258,7 @@ class ApprovalDatabaseTests(unittest.TestCase):
             ) as connect:
                 with self.assertRaises(ValueError):
                     get_approval_connection()
+
                 connect.assert_not_called()
 
     def test_development_rejects_isolated_test_login(self):
@@ -250,7 +273,52 @@ class ApprovalDatabaseTests(unittest.TestCase):
             ) as connect:
                 with self.assertRaises(ValueError):
                     get_approval_connection()
+
                 connect.assert_not_called()
+
+    def test_production_uses_explicit_container_host_and_port(self):
+        with patch.dict(os.environ, {
+            "NORTHSTAR_ENV": "production",
+            "DB_HOST": "northstar-postgres",
+            "DB_PORT": "5432",
+            "APPROVAL_DB_USER": "northstar_approval_login",
+            "APPROVAL_DB_PASSWORD": "test-placeholder",
+            "APPROVAL_DB_NAME": "northstar_finance",
+        }, clear=True):
+
+            with patch(
+                "backend.app.approval_database.load_db_config"
+            ) as mock_config:
+
+                with patch(
+                    "backend.app.approval_database.psycopg.connect"
+                ) as connect:
+
+                    get_approval_connection()
+
+                    settings = connect.call_args.kwargs
+
+                    self.assertEqual(
+                        settings["host"],
+                        "northstar-postgres",
+                    )
+
+                    self.assertEqual(
+                        str(settings["port"]),
+                        "5432",
+                    )
+
+                    self.assertEqual(
+                        settings["user"],
+                        "northstar_approval_login",
+                    )
+
+                    self.assertEqual(
+                        settings["dbname"],
+                        "northstar_finance",
+                    )
+
+                    mock_config.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -61,6 +61,52 @@ class TestJWTAuthentication(unittest.TestCase):
         claims = self.authenticator.verify_token(self.make_token())
         self.assertEqual(claims["sub"], "finance-user-001")
 
+    def test_future_issued_token_rejected(self):
+        token = self.make_token({
+            "iat": datetime.now(timezone.utc) + timedelta(seconds=1)
+        })
+        with self.assertRaises(AuthenticationError):
+            self.authenticator.verify_token(token)
+
+    def test_far_future_issued_token_rejected(self):
+        token = self.make_token({
+            "iat": datetime.now(timezone.utc) + timedelta(seconds=60)
+        })
+        with self.assertRaises(AuthenticationError):
+            self.authenticator.verify_token(token)
+
+    def test_bounded_clock_skew_accepts_small_future_iat(self):
+        authenticator = JWTAuthenticator(
+            issuer=self.issuer,
+            audience=self.audience,
+            jwks_url="https://identity.example.test/jwks",
+            clock_skew_seconds=2,
+        )
+        authenticator.jwks_client.get_signing_key_from_jwt = Mock(
+            return_value=Mock(key=self.public_key)
+        )
+        token = self.make_token({
+            "iat": datetime.now(timezone.utc) + timedelta(seconds=1)
+        })
+        claims = authenticator.verify_token(token)
+        self.assertEqual(claims["sub"], "finance-user-001")
+
+    def test_bounded_clock_skew_rejects_far_future_iat(self):
+        authenticator = JWTAuthenticator(
+            issuer=self.issuer,
+            audience=self.audience,
+            jwks_url="https://identity.example.test/jwks",
+            clock_skew_seconds=2,
+        )
+        authenticator.jwks_client.get_signing_key_from_jwt = Mock(
+            return_value=Mock(key=self.public_key)
+        )
+        token = self.make_token({
+            "iat": datetime.now(timezone.utc) + timedelta(seconds=60)
+        })
+        with self.assertRaises(AuthenticationError):
+            authenticator.verify_token(token)
+
     def test_expired_token_rejected(self):
         token = self.make_token({
             "exp": datetime.now(timezone.utc) - timedelta(minutes=1)

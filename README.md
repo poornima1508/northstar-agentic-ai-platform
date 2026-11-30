@@ -216,7 +216,7 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set database, Keycloak, and Ollama variables using `.env.example` as the starting point. Never commit `.env` or credentials. Local development has used PostgreSQL on port `5433`, Keycloak on `8081`, Ollama on `11434`, and FastAPI on `8000`; these are development conventions, not production deployment settings.
+Set database, Keycloak, and Ollama variables using `.env.example` as the starting point. Never commit `.env` or credentials. Local development has used PostgreSQL on port `5433`, Keycloak on `8081` as the frontend HTTP fallback (the verified local HTTPS setup uses `https://localhost:8443` through `VITE_KEYCLOAK_URL`), Ollama on `11434`, and FastAPI on `8000`; these are development conventions, not production deployment settings.
 
 ```bash
 ollama pull qwen3:4b-q4_K_M
@@ -257,7 +257,9 @@ Some integration tests require running local services and an isolated test datab
 
 ### Latest local verification — November 29, 2026
 
-- **Backend regression:** 330 passed, 7 skipped, 3 subtests passed.
+- **Backend regression:** 340 passed, 7 skipped, 7 subtests passed.
+- **Live MCP integration:** Passed using local finance services.
+- **Live multi-agent integration:** 1 passed in 19.66 seconds, verifying LangGraph, MCP, Ollama, and persisted PostgreSQL audit evidence.
 - **Frontend E2E:** 13 Playwright tests passed.
 - **Frontend production build:** TypeScript compilation and Vite production build successful.
 - **Security:** Authentication, JWT validation, RBAC, approval-role separation, and financial authorization regression tests passed.
@@ -274,7 +276,26 @@ To explicitly run the live multi-agent integration test, configure the isolated 
 .venv/bin/python -m pytest backend/tests/test_multi_agent_live_end_to_end.py -v
 ```
 
-The test requires `DB_HOST=127.0.0.1` and `DB_PORT=5434`. It exercises the real MCP, LangGraph, Ollama, and PostgreSQL audit workflow. Do not run it against the development or production database.
+The live integration test requires an isolated PostgreSQL instance and these environment variables:
+
+| Variable | Required value or purpose |
+| --- | --- |
+| `NORTHSTAR_RUN_LIVE_GRAPH_TESTS` | `1` |
+| `NORTHSTAR_ENV` | `test` |
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `5434` |
+| `DB_NAME` | `northstar_finance_test` |
+| `DB_USER` | `northstar_api_login` |
+| `DB_PASSWORD` | Isolated API account password |
+| `FINANCE_READER_DB_NAME` | `northstar_finance_test` |
+| `FINANCE_READER_DB_USER` | `northstar_finance_reader_login` |
+| `FINANCE_READER_DB_PASSWORD` | Isolated Finance Reader password |
+| `ROLLBACK_DB_USER` | Isolated audit-verification account |
+| `ROLLBACK_DB_PASSWORD` | Audit-verification account password |
+
+The test exercises real MCP, LangGraph, Ollama, and PostgreSQL audit persistence. Its rollback-only verification connection independently reads the committed audit event.
+
+Keep all passwords in ignored local files or environment variables. Never commit credentials. Do not run this database-writing integration test against development or production databases.
 
 ## Scope and limitations
 
