@@ -133,3 +133,25 @@ Review decisions do not execute financial transactions. The browser verification
 ## Repository
 
 https://github.com/poornima1508/northstar-agentic-ai-platform
+
+## December 1, 2026 — Additional browser verification
+
+A subsequent end-to-end browser demonstration verified the same synthetic invoice, `INV-10482`, using separate Finance Analyst and Finance Approver sessions.
+
+1. The Finance Analyst ran a read-only investigation using the local Qwen3 model. Audit event `164` recorded `INVESTIGATION COMPLETED`.
+2. The analyst created exception-review request `#7`. Audit event `165` recorded `APPROVAL REQUEST CREATED`.
+3. The Finance Approver reviewed request `#7` and rejected it because the 15% price variance and 50-unit receipt shortage remained unresolved.
+4. Audit event `166` recorded `APPROVAL DECISION RECORDED`, including the approver identity, decision reason, and request identifier.
+5. The Finance Analyst performed another investigation. Audit event `167` recorded `INVESTIGATION COMPLETED`, with `read_only: true`, `evaluation_status: BLOCKED`, and `erp_invoice_status: DRAFT`.
+
+The review rejection did not execute a payment or change the stored ERP invoice status.
+
+### Latest backend regression
+
+On December 1, 2026:
+
+- Backend tests: **337 passed, 11 skipped, 7 subtests passed, 0 failed**.
+- The skipped tests require explicit isolated database configuration or opt-in integration execution.
+- Thirteen non-failing dependency deprecation warnings were reported.
+
+These results supplement the earlier November 28 verification records above.

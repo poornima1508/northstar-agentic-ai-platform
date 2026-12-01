@@ -318,3 +318,17 @@ Keep all passwords in ignored local files or environment variables. Never commit
 ---
 
 **Northstar Finance Intelligence** is a portfolio project demonstrating end-to-end, business-oriented AI application engineering: from finance workflow decomposition and data integration to agent orchestration, full-stack delivery, security controls, and testable human oversight.
+
+## December 1, 2026 — Final validation
+
+The latest local verification confirmed:
+
+- **Backend regression:** 337 passed, 11 skipped, 0 failed; 7 subtests passed.
+- **Focused authentication and authorization regression:** 48 passed, 0 failed.
+- **Browser demonstration:** successful Finance Analyst investigation, exception-review request, Finance Approver rejection, and audit-history verification.
+- **Local AI inference:** Ollama-hosted Qwen3 generated an evidence-grounded explanation for synthetic invoice `INV-10482`.
+- **Financial safety boundary:** investigation and review did not execute payment or modify the invoice's stored ERP status.
+
+The skipped backend tests require explicit test database configuration or opt-in integration execution. The focused security tests are included in the broader regression count.
+
+See the [demo guide](docs/demo-guide.md) for the complete workflow, recorded audit events, and reproducibility limitations.
