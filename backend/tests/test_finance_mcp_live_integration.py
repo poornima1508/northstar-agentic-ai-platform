@@ -49,5 +49,5 @@ def test_existing_invoice_evaluation_through_mcp():
         for line in evaluation["lines"]
     }
 
-    assert exceptions["INVL-10482-01"] == ["PRICE_EXCEPTION"]
-    assert exceptions["INVL-10482-02"] == ["RECEIPT_SHORTAGE"]
+    assert exceptions["IL-LIVE-TEST-001"] == ["PRICE_EXCEPTION"]
+    assert exceptions["IL-LIVE-TEST-002"] == ["RECEIPT_SHORTAGE"]
