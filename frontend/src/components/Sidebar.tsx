@@ -5,7 +5,6 @@ import {
   BrainCircuit,
   ClipboardCheck,
   History,
-  Settings,
   ShieldCheck,
   LogOut,
 } from 'lucide-react'
@@ -24,7 +23,6 @@ const navigation = [
   { label: 'AI Investigations', icon: BrainCircuit, enabled: true },
   { label: 'Approvals', icon: ClipboardCheck, enabled: true },
   { label: 'Audit History', icon: History, enabled: true },
-  { label: 'Settings', icon: Settings, enabled: false },
 ] as const
 
 export default function Sidebar({
