@@ -155,3 +155,18 @@ On December 1, 2026:
 - Thirteen non-failing dependency deprecation warnings were reported.
 
 These results supplement the earlier November 28 verification records above.
+
+## December 2, 2026 — Final end-to-end verification
+
+A subsequent local demonstration verified the Finance Analyst and Finance Manager workflow for synthetic invoice `INV-10482`.
+
+- Investigation audit event `172` recorded `INVESTIGATION COMPLETED`.
+- The Finance Analyst submitted exception-review request `#8`.
+- The Finance Manager rejected request `#8` because the 15% unit-price variance exceeded the permitted 5% tolerance.
+- Audit event `174` recorded `APPROVAL DECISION RECORDED`.
+- A direct PostgreSQL query confirmed approval `#8` had status `REJECTED`, with the decision-maker identifier, reason, and timestamp populated.
+- The rejection represented a human exception-review decision, not authorization to release payment.
+
+Final local validation included 337 passing backend tests, 11 skipped tests, 7 passing subtests, and zero failures. The React/TypeScript frontend production build also completed successfully.
+
+The skipped tests require dedicated test configuration or explicit opt-in execution. These results demonstrate local functional behavior and automated test coverage, not production deployment readiness.
