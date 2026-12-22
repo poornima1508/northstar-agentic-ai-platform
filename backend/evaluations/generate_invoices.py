@@ -19,6 +19,7 @@ from pathlib import Path
 from backend.app.services.matching_engine import evaluate_invoice_line
 
 PRICE, SHORT, OVER = "PRICE_EXCEPTION", "RECEIPT_SHORTAGE", "OVER_INVOICED"
+TOTAL = "TOTAL_OVERBILLED"
 
 ADJECTIVES = ("Industrial", "Stainless", "Recycled", "Heavy-duty", "Compact",
               "Größe M", "Résistant", "Insulated", "A4", "3/4-inch")
@@ -42,6 +43,12 @@ LINE_SCENARIOS = {
     "price_and_overbilling": ("low", "over"),
     "free_item": ("free", "ok"),
     "free_item_charged": ("free_charged", "ok"),
+}
+# Another invoice bills the same order line -> is too much billed in total?
+SHARED_SCENARIOS = {
+    "split_across_invoices": False,
+    "billed_twice": True,
+    "one_unit_too_many_in_total": True,
 }
 # The engine rejects this input. The database normally stops it earlier, when
 # the receipt is posted.
@@ -90,7 +97,19 @@ def _quantities(rng, outcome):
 
 
 def make_line(rng, scenario):
-    if scenario == "delivered_more_than_ordered":
+    other = 0
+    if scenario in SHARED_SCENARIOS:
+        prices, (ordered, _, _) = _prices(rng, "same"), _quantities(rng, "ok")
+        if scenario == "billed_twice":
+            invoiced = other = ordered
+        else:
+            invoiced = rng.randint(1, ordered - 1)
+            other = ordered - invoiced
+            if scenario == "one_unit_too_many_in_total":
+                other += 1
+        quantities = (ordered, ordered, invoiced)
+        expected = [TOTAL] if SHARED_SCENARIOS[scenario] else []
+    elif scenario == "delivered_more_than_ordered":
         prices, (ordered, _, _) = _prices(rng, "same"), _quantities(rng, "ok")
         quantities = (ordered, ordered + rng.randint(1, ordered), ordered)
         expected = None
@@ -116,6 +135,7 @@ def make_line(rng, scenario):
         "invoiced_quantity": invoiced,
         "po_unit_price": po_price,
         "invoice_unit_price": invoice_price,
+        "other_invoiced_quantity": str(Decimal(other).scaleb(-3)),
         "expected_exceptions": expected,
     }
 
@@ -123,7 +143,7 @@ def make_line(rng, scenario):
 def generate_cases(count, seed=2027, include_unsupported=False):
     """Yield invoices, rotating evenly through every scenario."""
     rng = random.Random(seed)
-    names = list(LINE_SCENARIOS) + ["multi_line"]
+    names = list(LINE_SCENARIOS) + list(SHARED_SCENARIOS) + ["multi_line"]
     if include_unsupported:
         names += UNSUPPORTED_SCENARIOS
     for number in range(1, count + 1):

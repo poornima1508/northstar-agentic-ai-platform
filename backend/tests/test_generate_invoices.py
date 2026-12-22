@@ -6,7 +6,7 @@ from functools import partial
 
 from backend.app.services.matching_engine import evaluate_invoice_line
 from backend.evaluations.generate_invoices import (
-    LINE_SCENARIOS, check_engine, generate_cases,
+    LINE_SCENARIOS, SHARED_SCENARIOS, check_engine, generate_cases,
 )
 
 
@@ -23,7 +23,7 @@ class GenerateInvoicesTests(unittest.TestCase):
 
     def test_every_scenario_is_generated(self):
         seen = {case["category"] for case in generate_cases(100)}
-        self.assertEqual(seen, set(LINE_SCENARIOS) | {"multi_line"})
+        self.assertEqual(seen, set(LINE_SCENARIOS) | set(SHARED_SCENARIOS) | {"multi_line"})
 
     def test_engine_matches_every_label(self):
         report = check_engine(generate_cases(3000))
@@ -42,6 +42,15 @@ class GenerateInvoicesTests(unittest.TestCase):
 
         report = check_engine(generate_cases(1000), evaluate=broken)
         self.assertGreater(report["by_scenario"]["partial_delivery"]["wrong"], 0)
+
+    def test_check_detects_ignored_other_invoices(self):
+        def broken(**values):
+            values.pop("other_invoiced_quantity")
+            return evaluate_invoice_line(**values)
+
+        report = check_engine(generate_cases(1000), evaluate=broken)
+        for scenario in ("billed_twice", "one_unit_too_many_in_total"):
+            self.assertEqual(report["by_scenario"][scenario]["correct"], 0)
 
 
 if __name__ == "__main__":

@@ -136,6 +136,7 @@ The invoice service reads the persisted `erp_invoice_status` separately from the
 - Price exception if `abs((invoice_price - po_price) / po_price * 100) > 5` (default percentage tolerance).
 - `OVER_INVOICED` if invoiced quantity exceeds ordered quantity.
 - `RECEIPT_SHORTAGE` if invoiced quantity exceeds posted received quantity without exceeding ordered quantity.
+- `TOTAL_OVERBILLED` if all invoices for the order line that are not cancelled together bill more than the accepted quantity.
 - Invoice-level `BLOCKED` if any line is blocked; otherwise `MATCHED`.
 
 A `MATCHED` evaluation is **not** a payment or approval. A `BLOCKED` evaluation does **not** overwrite the stored ERP invoice status.
@@ -798,7 +799,9 @@ Northstar requires automated validation before application changes are considere
 - Database permission and authorization tests.
 - AI explanation and safety evaluation modules.
 
-**Proposed CI pipeline:**
+**Implemented:** [GitHub Actions](../.github/workflows/ci.yml) runs the backend, database permission, frontend, and browser tests on every pull request and every push to `main`.
+
+**Full CI pipeline design** (static analysis of Python code, secret scanning, dependency scanning, and packaging are not implemented yet):
 
 1. Developer creates a feature branch and opens a pull request.
 2. Pipeline installs backend and frontend dependencies.
@@ -833,7 +836,7 @@ Recommended controls:
 - Use forward-fix migrations when reversing a database migration would risk data integrity.
 - Verify application and database compatibility during staged releases.
 
-**Implementation status:** Northstar contains automated backend and frontend testing capabilities, but a complete CI/CD pipeline and production deployment process have not been verified as implemented.
+**Implementation status:** Northstar contains automated backend and frontend testing capabilities, and they run in GitHub Actions. Automated delivery and a production deployment process are not implemented.
 
 
 ## 17. AI Evaluation, Model Quality, and Safety

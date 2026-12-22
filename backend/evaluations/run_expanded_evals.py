@@ -47,6 +47,9 @@ def build_evaluation(case: dict, with_currency: bool = True) -> dict:
                 "po_quantity", "received_quantity", "invoiced_quantity")},
             **{key: Decimal(line[key]).quantize(Decimal("0.01")) for key in (
                 "po_unit_price", "invoice_unit_price")},
+            other_invoiced_quantity=Decimal(
+                line.get("other_invoiced_quantity", "0")
+            ).quantize(Decimal("0.001")),
         )
         lines.append({
             "invoice_line_id": index,
@@ -190,6 +193,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", default=llm_service.MODEL_NAME)
     parser.add_argument("--split", choices=("all", "dev", "test"), default="all")
+    parser.add_argument("--category", help="run only one category")
     parser.add_argument("--sample", type=int, help="run only N spread-out cases")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--rescore", type=Path, help="score a saved results file")
@@ -203,7 +207,11 @@ def main():
         path = args.rescore
         output = json.loads(path.read_text())
     else:
+        if args.category:
+            cases = [case for case in cases if case["category"] == args.category]
         selected = select_cases(cases, args.split, args.sample)
+        if not selected:
+            parser.error("no cases match these options")
         print(f"Running {len(selected)} cases on {args.model}")
         now = datetime.now(timezone.utc)
         safe_model = args.model.replace(":", "-").replace("/", "-")

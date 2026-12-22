@@ -48,11 +48,13 @@ def check_quantity_match(
     po_quantity: Decimal,
     received_quantity: Decimal,
     invoiced_quantity: Decimal,
+    other_invoiced_quantity: Decimal = Decimal("0"),
 ) -> dict:
     """
     Compare invoiced quantity against ordered and received quantities.
 
     Received quantity must represent accepted goods from POSTED receipts.
+    Other invoiced quantity is what other invoices bill for the same order line.
     """
 
     if po_quantity <= 0:
@@ -64,11 +66,20 @@ def check_quantity_match(
     if invoiced_quantity <= 0:
         raise ValueError("Invoiced quantity must be greater than zero")
 
+    if other_invoiced_quantity < 0:
+        raise ValueError("Other invoiced quantity cannot be negative")
+
     if received_quantity > po_quantity:
         raise ValueError("Received quantity cannot exceed PO quantity")
 
     exceeds_ordered = invoiced_quantity > po_quantity
     exceeds_received = invoiced_quantity > received_quantity
+
+    # Each invoice can look fine alone while together they bill the goods twice.
+    total_exceeds_received = (
+        other_invoiced_quantity > 0
+        and invoiced_quantity + other_invoiced_quantity > received_quantity
+    )
 
     missing_receipt_quantity = max(
         invoiced_quantity - received_quantity,
@@ -79,6 +90,8 @@ def check_quantity_match(
         status = "OVER_INVOICED"
     elif exceeds_received:
         status = "RECEIPT_SHORTAGE"
+    elif total_exceeds_received:
+        status = "TOTAL_OVERBILLED"
     else:
         status = "PASS"
 
@@ -86,9 +99,11 @@ def check_quantity_match(
         "po_quantity": po_quantity,
         "received_quantity": received_quantity,
         "invoiced_quantity": invoiced_quantity,
+        "other_invoiced_quantity": other_invoiced_quantity,
         "missing_receipt_quantity": missing_receipt_quantity,
         "exceeds_ordered": exceeds_ordered,
         "exceeds_received": exceeds_received,
+        "total_exceeds_received": total_exceeds_received,
         "status": status,
     }
 
@@ -100,6 +115,7 @@ def evaluate_invoice_line(
     po_unit_price: Decimal,
     invoice_unit_price: Decimal,
     tolerance_percent: Decimal = Decimal("5.00"),
+    other_invoiced_quantity: Decimal = Decimal("0"),
 ) -> dict:
     """
     Evaluate price and quantity controls for one invoice line.
@@ -115,6 +131,7 @@ def evaluate_invoice_line(
         po_quantity=po_quantity,
         received_quantity=received_quantity,
         invoiced_quantity=invoiced_quantity,
+        other_invoiced_quantity=other_invoiced_quantity,
     )
 
     exceptions = []
@@ -124,6 +141,10 @@ def evaluate_invoice_line(
 
     if quantity_result["status"] != "PASS":
         exceptions.append(quantity_result["status"])
+
+    if (quantity_result["total_exceeds_received"]
+            and "TOTAL_OVERBILLED" not in exceptions):
+        exceptions.append("TOTAL_OVERBILLED")
 
     return {
         "status": "BLOCKED" if exceptions else "MATCHED",
