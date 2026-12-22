@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never stop a release halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -118,3 +119,66 @@ jobs:
           path: frontend/playwright-report
           retention-days: 7
           if-no-files-found: ignore
+
+  container:
+    name: Container build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the backend image
+        run: >-
+          docker build --file Containerfile.backend
+          --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}"
+          --label "org.opencontainers.image.revision=${{ github.sha }}"
+          --label "org.opencontainers.image.licenses=MIT"
+          --tag northstar-backend:tested .
+
+      - name: Start the image and check that it works
+        run: scripts/smoke_test_container.sh northstar-backend:tested
+
+      - name: Save the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save northstar-backend:tested | gzip > northstar-backend.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: northstar-backend-image
+          path: northstar-backend.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish the tested image
+    # Only after every check passes on main. This is the only job that can write.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, frontend, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/poornima1508/northstar-backend
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: northstar-backend-image
+
+      - name: Load the tested image
+        run: docker load --input northstar-backend.tar.gz
+
+      - name: Sign in to the GitHub container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish
+        run: |
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag northstar-backend:tested "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
