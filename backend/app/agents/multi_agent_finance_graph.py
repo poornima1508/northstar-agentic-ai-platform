@@ -14,6 +14,8 @@ class MultiAgentFinanceState(TypedDict, total=False):
     evaluation: dict
     compliance_summary: dict
     ai_explanation: str
+    explanation_source: str
+    explanation_attempts: list
     model: str
     read_only: bool
     actor_id: str
@@ -56,6 +58,8 @@ def initialize_investigation(state: MultiAgentFinanceState) -> dict:
         "evaluation": None,
         "compliance_summary": None,
         "ai_explanation": None,
+        "explanation_source": None,
+        "explanation_attempts": None,
         "model": None,
         "read_only": None,
         "audit_event_id": None,

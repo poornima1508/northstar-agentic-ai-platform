@@ -292,7 +292,9 @@ export default function InvoiceInvestigation({
                               : 'text-green-600'
                           }`}
                         >
-                          {line.price_check.variance_percent}%
+                          {line.price_check.variance_percent === null
+                            ? 'N/A (free item)'
+                            : `${line.price_check.variance_percent}%`}
                         </p>
                       </div>
                       <div>
@@ -462,7 +464,9 @@ export default function InvoiceInvestigation({
               {/* AI Model and Request Details */}
               <div className="border-t border-slate-200 pt-3">
                 <p className="text-xs text-slate-500">
-                  Model: {investigation.model}
+                  {investigation.explanation_source === 'rules'
+                    ? 'Written by matching rules: no AI answer was available that passed the evidence check.'
+                    : `Model: ${investigation.model}`}
                 </p>
                 <p className="mt-1 break-all text-xs text-slate-500">
                   Request ID: {investigation.request_id}

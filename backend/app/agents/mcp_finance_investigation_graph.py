@@ -19,6 +19,8 @@ class MCPFinanceState(TypedDict, total=False):
     invoice_id: str
     evaluation: dict
     ai_explanation: str
+    explanation_source: str
+    explanation_attempts: list
     model: str
     read_only: bool
     actor_id: str
