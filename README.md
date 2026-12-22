@@ -62,7 +62,7 @@ The next section is for technical readers.
 | Database | PostgreSQL |
 | Sign-in and roles | Keycloak |
 | Frontend | React, TypeScript |
-| Automated tests | GitHub Actions, Pytest, Vitest, Playwright |
+| Tests and delivery | GitHub Actions, Docker, Pytest, Vitest, Playwright |
 
 Everything runs locally on open-source software and an open-weight model, with no paid AI service.
 
@@ -100,6 +100,9 @@ The steps always run in this order. The model does not choose its own tools or s
 - More than 380 backend tests, including database permissions, on a temporary PostgreSQL database
 - 50,000 generated invoices through the matching rules
 - Frontend lint, build, 16 unit tests, and 13 Playwright browser tests
+- A Docker build of the backend, started with a temporary database to check that it works
+
+When everything passes on `main`, the tested backend image is published to the GitHub container registry. It is not deployed to a server.
 
 The AI evaluation needs a local model, so it is run by hand and is not part of CI.
 

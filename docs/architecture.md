@@ -799,9 +799,9 @@ Northstar requires automated validation before application changes are considere
 - Database permission and authorization tests.
 - AI explanation and safety evaluation modules.
 
-**Implemented:** [GitHub Actions](../.github/workflows/ci.yml) runs the backend, database permission, frontend, and browser tests on every pull request and every push to `main`.
+**Implemented:** [GitHub Actions](../.github/workflows/ci.yml) runs the backend, database permission, frontend, and browser tests on every pull request and every push to `main`. It also builds the backend container and runs a smoke test on it.
 
-**Full CI pipeline design** (static analysis of Python code, secret scanning, dependency scanning, and packaging are not implemented yet):
+**Full CI pipeline design** (static analysis of Python code, secret scanning, and dependency scanning are not implemented yet):
 
 1. Developer creates a feature branch and opens a pull request.
 2. Pipeline installs backend and frontend dependencies.
@@ -813,6 +813,8 @@ Northstar requires automated validation before application changes are considere
 8. Require successful validation before merging.
 
 ### 16.2 Continuous delivery and release strategy
+
+**Implemented:** After every check passes on `main`, the backend image that was tested is published to the GitHub container registry, tagged with the commit and `latest`. Only the publish job can write packages. The image is not deployed to a server, and the frontend is not packaged.
 
 **Proposed production release workflow:**
 
