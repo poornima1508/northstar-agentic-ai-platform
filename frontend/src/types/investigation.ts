@@ -14,7 +14,8 @@ export interface PriceCheck {
   po_unit_price: number
   invoice_unit_price: number
   price_difference: number
-  variance_percent: number
+  /** Null when a free item was charged: no percentage exists. */
+  variance_percent: number | null
   tolerance_percent: number
   exceeds_tolerance: boolean
   status: PriceCheckStatus
@@ -42,6 +43,7 @@ export interface InvoiceLineEvaluation {
 export interface InvoiceEvaluation {
   invoice_id: string
   erp_invoice_status: string
+  currency_code?: string
   evaluation_status: InvoiceEvaluationStatus
   line_count: number
   lines: InvoiceLineEvaluation[]
@@ -60,6 +62,7 @@ export interface InvestigationResponse {
   evaluation: InvoiceEvaluation
   compliance_summary: ComplianceSummary
   ai_explanation: string
+  explanation_source?: 'model' | 'model_retry' | 'rules' | null
   model: string
   read_only: boolean
   audit_event_id: number

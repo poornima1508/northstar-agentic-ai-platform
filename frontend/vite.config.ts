@@ -1,5 +1,5 @@
 
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 
 import react from '@vitejs/plugin-react'
@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
 
     test: {
       environment: 'jsdom',
+      // The e2e folder holds Playwright tests, which Vitest cannot run.
+      exclude: [...configDefaults.exclude, 'e2e/**'],
     },
   }
 })

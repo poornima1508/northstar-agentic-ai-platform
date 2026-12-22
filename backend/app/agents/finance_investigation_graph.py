@@ -1,11 +1,11 @@
 """LangGraph workflow for read-only finance investigations."""
 
-import json
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from backend.app.tools.invoice_tools import get_invoice_evaluation
+from backend.app.services.explanation_guard import explain
 from backend.app.services.llm_service import LLMService
 from backend.app.agents.investigation_audit_node import record_investigation_audit
 
@@ -14,6 +14,8 @@ class FinanceInvestigationState(TypedDict, total=False):
     invoice_id: str
     evaluation: dict
     ai_explanation: str
+    explanation_source: str
+    explanation_attempts: list
     model: str
     read_only: bool
     actor_id: str
@@ -35,32 +37,39 @@ def retrieve_erp_evidence(state: FinanceInvestigationState) -> dict:
 
 
 def generate_ai_explanation(state: FinanceInvestigationState) -> dict:
-    """Explain deterministic ERP findings using local Qwen3."""
-    evidence = json.dumps(
-        state["evaluation"],
-        indent=2,
-        default=str,
-    )
-
+    """Explain deterministic ERP findings with a checked model answer."""
     llm = LLMService()
 
-    explanation = llm.generate(
+    # Give only the instruction that applies, so the two cannot be mixed up.
+    if state["evaluation"].get("evaluation_status") == "BLOCKED":
+        ending = "Recommend human review, because the invoice is BLOCKED."
+    else:
+        ending = (
+            "Say that the matching checks passed and that this is not an "
+            "approval or payment."
+        )
+
+    result = explain(
+        llm,
         question=(
-            f"Investigate invoice {state['invoice_id']} using only "
-            "the provided ERP evidence. Clearly report the stored ERP "
-            "invoice status separately from the matching evaluation "
-            "status. Explain each line-level exception and confirmed "
-            "price or receipt discrepancy. If matching is BLOCKED, "
-            "do not claim the stored invoice status changed to BLOCKED. "
-            "If matching is MATCHED, do not claim approval or payment. "
-            "Recommend human review when exceptions exist. "
-            "Do not invent facts or claim to modify records."
+            f"Explain the matching result for invoice {state['invoice_id']} "
+            "to a finance analyst in at most 150 words. Use plain sentences "
+            "or short bullets. State the stored ERP invoice status and the "
+            "matching evaluation status separately. For each blocked line, "
+            "name the problem code, explain it using the meaning given in the "
+            "evidence, and give the relevant numbers. Copy numbers exactly "
+            "and do not calculate new ones. The invoice total is not in the "
+            "evidence, so do not state one. Use only the currency given; if "
+            "it is unknown, write amounts without a currency. "
+            f"{ending}"
         ),
-        evidence=evidence,
+        evaluation=state["evaluation"],
     )
 
     return {
-        "ai_explanation": explanation,
+        "ai_explanation": result["text"],
+        "explanation_source": result["source"],
+        "explanation_attempts": result["attempts"],
         "model": llm.model_name,
         "read_only": True,
     }

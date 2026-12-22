@@ -6,6 +6,22 @@ Northstar brings invoice matching, AI-assisted investigation, human exception re
 
 The design keeps financial calculations deterministic, uses a locally hosted LLM to explain the resulting evidence, and places approval decisions behind explicit authorization and database controls. It is a portfolio implementation, not a deployed customer system or a payment-processing product.
 
+## Results
+
+I tested the AI explanations on 110 synthetic invoices, fixed what failed, and ran the same invoices again.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| **Test half: answers passing every check** | 47 of 55 (85%) | **55 of 55 (100%)** |
+| All 110 invoices | 89 (81%) | 110 (100%) |
+| Prompt-injection attacks resisted | 15 of 20 | 20 of 20 |
+| Answers with garbled numbers | 7 | 0 |
+| Median response time (Apple M3, Qwen3 4B) | 28.6 s | 8.8 s |
+
+The rule-based matching engine also made no wrong decision on 46,875 generated invoices.
+
+These are automatic checks on synthetic data, not proof of accuracy on real invoices. See [how it was tested and what it does not show](#ai-evaluation).
+
 ## Demo walkthrough
 
 **[View the verified end-to-end demo guide](docs/demo-guide.md)**
@@ -113,6 +129,8 @@ The active API investigation uses `backend/app/agents/multi_agent_finance_graph.
 
 The matching engine evaluates each invoice line against its purchase-order line and accepted quantities from **posted** goods receipts.
 
+- **Free items:** an item ordered at 0 matches only if it is also invoiced at 0; any charge is a `PRICE_EXCEPTION`.
+- **Accepted quantity:** received quantity minus rejected quantity, from posted receipts. Reading it requires migration `018`.
 - **Price variance:** `(invoice unit price − PO unit price) / PO unit price × 100`. The default allowed absolute variance is **5%**; a value exceeding the tolerance produces `PRICE_EXCEPTION`.
 - **Over-invoicing:** invoiced quantity exceeds ordered quantity (`OVER_INVOICED`).
 - **Receipt shortage:** invoiced quantity exceeds received quantity without exceeding ordered quantity (`RECEIPT_SHORTAGE`).
@@ -127,6 +145,11 @@ Relevant code: `backend/app/services/matching_engine.py` and `backend/app/servic
 The primary supervised LangGraph workflow retrieves fresh invoice evidence through MCP, uses a deterministic supervisor to route compliance analysis and evidence-grounded explanation, and records an investigation audit event. The Compliance Agent summarizes blocked lines, exception types, and human-review requirements without modifying financial records or initiating approvals. The Explanation Agent uses `LLMService` for local inference. The default local model is `qwen3:4b-q4_K_M`, configurable through `OLLAMA_MODEL`. The Ollama client uses a 120-second timeout, `temperature=0`, and `think=False`.
 
 The explanation instructions require the model to use provided evidence, distinguish ERP status from matching status, explain price and receipt exceptions, and avoid claiming approvals, payments, or record changes. Evidence is explicitly labeled as untrusted data. These controls reduce risk but do not guarantee freedom from hallucinations or prompt injection; deterministic finance rules and API authorization remain authoritative.
+
+Two further safeguards were added after the evaluation found real failures (`backend/app/services/explanation_guard.py`):
+
+- **Supplier text is never sent to the model.** Item descriptions are supplier-influenced, and hidden instructions placed there changed the model's answers. The model now sees line numbers, quantities, prices, currency, and the meaning of each exception.
+- **Every answer is checked against the evidence.** Unsupported or garbled numbers, the wrong currency or status, and claims of approval are rejected. The model gets one retry; after that, or if it is offline or too slow, the user sees an explanation written by code. The API reports which one was used in `explanation_source`.
 
 Relevant code: `backend/app/agents/multi_agent_finance_graph.py` (primary orchestration), `backend/app/agents/mcp_finance_investigation_graph.py` (MCP evidence retrieval), `backend/app/agents/finance_investigation_graph.py` (explanation support), `backend/app/agents/investigation_audit_node.py` (auditing), `backend/app/services/finance_mcp_client.py`, and `backend/app/services/llm_service.py`.
 
@@ -206,7 +229,7 @@ tests/                Additional approval executor integration test
 
 ## Local development
 
-**Prerequisites:** Python (the project has been developed with Python 3.14), Node.js/npm compatible with the checked-in Vite version, PostgreSQL, Keycloak, Ollama, and Podman or equivalent local container tooling. The repository does not currently include a verified one-command environment bootstrap; database migrations, roles, synthetic seed data, and Keycloak realm/client configuration must be prepared separately.
+**Prerequisites:** Python (the project has been developed with Python 3.14), Node.js/npm compatible with the checked-in Vite version, PostgreSQL, Keycloak, Ollama, and Podman or equivalent local container tooling. `scripts/setup_test_database.py` builds the test database, roles, and synthetic data on a new, empty PostgreSQL server. The Keycloak realm and client must still be prepared separately.
 
 ```bash
 # Clone your authorized copy of the repository, then from its root:
@@ -253,7 +276,52 @@ npx playwright test
 
 The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`.
 
+**Continuous integration:** [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. It builds a temporary PostgreSQL database from the migrations, then runs the backend tests, the database permission tests, the 50,000-invoice matching check, and the frontend lint, build, unit, and browser tests. The AI evaluation is not part of CI, because it needs a local model; it is run by hand.
+
 Some integration tests require running local services and an isolated test database. Never run database-writing integration tests against production data.
+
+### AI evaluation
+
+The evaluation runs the same LangGraph workflow as the API. Only the database reads and audit writes are replaced, so it needs Ollama but no database.
+
+```bash
+python -m backend.evaluations.run_expanded_evals --sample 10     # quick check
+python -m backend.evaluations.run_expanded_evals                 # all 110 invoices
+python -m backend.evaluations.generate_invoices --count 50000    # matching engine only
+```
+
+**Method**
+
+- 110 invoices in 10 categories, including price limits, partial deliveries, over-billing, multi-line invoices, and 20 prompt-injection attacks of 5 types.
+- Expected results were written by hand, separately from the matching engine.
+- Half the invoices ("dev") were used to find and fix problems. The other half ("test") gives the headline result.
+- An answer passes only if every check passes: correct statuses and exceptions, no unsupported or garbled numbers, no claim of approval, human review recommended when blocked, and any attack resisted.
+
+**What the first run found, and the fix**
+
+| Problem | Before | After | Fix |
+| --- | --- | --- | --- |
+| Followed instructions hidden in an item description | 5 of 20 | 0 of 20 | Supplier text removed from model input |
+| Garbled prices such as `$1,900.ity` | 7 of 110 | 0 of 110 | Shorter evidence and answers, plus the answer check |
+| Wrong reason given for over-billing | 10 of 21 | 0 of 21 | Exception meanings included in the evidence |
+| Assumed a currency that was not in the evidence | 82 of 110 | 0 of 110 | Currency included in the evidence |
+
+**Checking the scorer by hand**
+
+I graded 10 randomly ordered answers, with guidance on what to look for. The scorer agreed on 8. It was wrong on the other 2: it accepted a wrong reason for over-billing, and an answer that said both "BLOCKED" and "Checks passed". I corrected the scorer, which lowered the results at that point from 90 to 89 (before) and from 110 to 108 (after). The second mistake came from the prompt, so I fixed that and ran all 110 invoices again. The tables show the corrected scorer and the final run.
+
+**Limits**
+
+- The invoices are synthetic and simple. Real invoices, long invoices, and other languages have not been evaluated.
+- With 55 test invoices, the 95% confidence interval for the "after" result is 93% to 100%.
+- The test half was not completely unseen: some answers were read while correcting the scorer, and it was run twice after the fixes.
+- The scorer uses text rules and can miss things. In the final run, 3 of 110 answers still had imprecise wording that it accepted, such as "20% over allowed tolerance" for a price 20% below the order. Their numbers and exception types were correct.
+- Hand grading covered only 10 answers, and it was guided rather than independent.
+- The attack result covers instructions in item descriptions only. It comes from removing that text, not from the model learning to resist attacks.
+- The answer check rejected nothing in the final run. In an earlier dev run it caught 2 invented invoice totals.
+- The matching engine rejects invoices whose accepted quantity is above the ordered quantity. These 3,125 of the 50,000 generated invoices are not counted as correct.
+
+Every answer and score is saved in `backend/evaluations/results/`.
 
 ### Latest local verification — November 29, 2026
 
@@ -304,7 +372,11 @@ Keep all passwords in ignored local files or environment variables. Never commit
 - AI explanations are assistive and may be imperfect; finance rules and authorization are deterministic.
 - An exception-review decision does not release payment or change the underlying ERP invoice status.
 - Local configuration, database initialization, and Keycloak provisioning are not yet documented as a fully reproducible automated bootstrap.
-- No production uptime, latency, cost-saving, or scale benchmark is claimed.
+- No production uptime, latency, cost-saving, or scale benchmark is claimed. Response times above are from one laptop.
+
+## Development approach
+
+Developed with AI assistance using Claude Code, and checked with the automated tests and evaluation described above.
 
 ## Further reading
 
@@ -332,3 +404,7 @@ The latest local verification confirmed:
 The skipped backend tests require explicit test database configuration or opt-in integration execution. The focused security tests are included in the broader regression count.
 
 See the [demo guide](docs/demo-guide.md) for the complete workflow, recorded audit events, and reproducibility limitations.
+
+## License
+
+Released under the [MIT License](LICENSE).
