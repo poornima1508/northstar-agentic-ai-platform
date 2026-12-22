@@ -159,6 +159,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read  # lets GitHub link the new package to this repository
       packages: write
     env:
       IMAGE: ghcr.io/poornima1508/northstar-backend
