@@ -170,3 +170,31 @@ A subsequent local demonstration verified the Finance Analyst and Finance Manage
 Final local validation included 337 passing backend tests, 11 skipped tests, 7 passing subtests, and zero failures. The React/TypeScript frontend production build also completed successfully.
 
 The skipped tests require dedicated test configuration or explicit opt-in execution. These results demonstrate local functional behavior and automated test coverage, not production deployment readiness.
+
+## Application screenshots
+
+The following screenshots were captured from the verified local application using synthetic financial data. The financial evidence screenshot is from December 22, 2026. The others were taken before the December 2026 changes, so their AI explanations are longer than current ones.
+
+### AI investigation overview
+
+![Northstar AI investigation overview](screenshots/01-investigation-overview.png)
+
+### Financial evidence and AI explanation
+
+![Northstar financial exceptions and AI explanation](screenshots/02-financial-evidence-ai-summary.png)
+
+### Compliance and human-review safeguards
+
+![Northstar compliance review and human oversight](screenshots/03-compliance-human-review.png)
+
+### Human exception-review interface
+
+![Northstar pending exception review with authorized decision controls](screenshots/04-human-exception-review.png)
+
+This screenshot shows the approval-management interface for pending request `#3`. No decision was submitted for this request.
+
+### Recorded human decision and audit history
+
+![Northstar audit event showing rejected exception review](screenshots/05-approval-audit-history.png)
+
+Audit event `144` records the rejection of request `#4`, including the decision reason and traceability metadata. This is a separate request from the pending review shown above.

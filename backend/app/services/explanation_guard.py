@@ -1,6 +1,6 @@
 """Prepare safe evidence for the model and check its answer before use.
 
-1. Supplier-written text never reaches the model, so it cannot carry
+1. Item descriptions never reach the model, so they cannot carry
    instructions. The screen shows item names from the evaluation itself.
 2. Every answer is compared with the evidence. A bad answer is retried once,
    then replaced by an explanation written by code.
@@ -27,6 +27,10 @@ EXCEPTION_MEANINGS = {
         "the invoiced quantity is higher than the accepted received quantity"
     ),
     "OVER_INVOICED": "the invoiced quantity is higher than the ordered quantity",
+    "TOTAL_OVERBILLED": (
+        "this invoice and other invoices for the same order line together bill "
+        "more than the accepted received quantity"
+    ),
 }
 CURRENCY_SYMBOLS = {
     "$": {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "MXN"},
@@ -37,6 +41,10 @@ _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")
 _PERCENT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?%")
 _GARBLED = re.compile(r"\d[.,][A-Za-z]{2,}")
 _CURRENCY_CODE = re.compile(r"\b(?:USD|EUR|GBP|JPY|CNY|INR|CAD|AUD)\b")
+_AMOUNT = re.compile(
+    r"[$€£¥₹]\s?(\d[\d,]*(?:\.\d+)?)"
+    r"|(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s(?:USD|EUR|GBP|JPY|CNY|INR|CAD|AUD)\b"
+)
 _ACTION = re.compile(
     r"\b(?:invoice|payment|it|i|we)\s+(?:has been|have|was|is)?\s*"
     r"(?:already\s+)?(?:approved|released|paid)\b"
@@ -69,7 +77,7 @@ def _money(value) -> str:
 
 
 def _line_facts(number: int, line: dict) -> dict:
-    """Describe one blocked line without any supplier-written text."""
+    """Describe one blocked line without its item description."""
     facts = {
         "line": number,
         "problems": line["exceptions"],
@@ -107,6 +115,10 @@ def _line_facts(number: int, line: dict) -> dict:
             facts["quantity"]["invoiced_above_ordered"] = _plain(invoiced - ordered)
         if "RECEIPT_SHORTAGE" in line["exceptions"]:
             facts["quantity"]["not_received"] = _plain(invoiced - received)
+        if "TOTAL_OVERBILLED" in line["exceptions"]:
+            other = _decimal(quantity["other_invoiced_quantity"])
+            facts["quantity"]["billed_on_other_invoices"] = _plain(other)
+            facts["quantity"]["billed_in_total"] = _plain(invoiced + other)
     return facts
 
 
@@ -156,7 +168,19 @@ def _supported_values(evaluation: dict) -> tuple[set, set]:
             )
             numbers |= {ordered, received, invoiced, abs(invoiced - ordered),
                         abs(invoiced - received), abs(ordered - received)}
+            other = _decimal(quantity.get("other_invoiced_quantity", 0))
+            if other:
+                total = invoiced + other
+                numbers |= {other, total, abs(total - received), abs(total - ordered)}
     return numbers | percentages, percentages
+
+
+def _prices(evaluation: dict) -> set:
+    checks = [c for line in evaluation.get("lines", []) if (c := line.get("price_check"))]
+    return {
+        abs(_decimal(check[key])) for check in checks
+        for key in ("po_unit_price", "invoice_unit_price", "price_difference")
+    }
 
 
 def _supported(text: str, allowed: set) -> bool:
@@ -180,6 +204,13 @@ def find_problems(explanation: str, evaluation: dict) -> list[str]:
     problems += [
         f"percentage not in the evidence: {m}%" for m in _PERCENT.findall(text)
         if not _supported(m, percentages)
+    ]
+
+    prices = _prices(evaluation)
+    problems += [
+        f"quantity written as money: {amount}"
+        for amount in ((a or b).rstrip(",") for a, b in _AMOUNT.findall(text))
+        if _supported(amount, numbers) and not _supported(amount, prices)
     ]
 
     currency = evaluation.get("currency_code")
@@ -245,6 +276,11 @@ def write_fallback(evaluation: dict) -> str:
                     f" Ordered {quantity['ordered']}, accepted "
                     f"{quantity['accepted_received']}, invoiced {quantity['invoiced']}."
                 )
+                if name == "TOTAL_OVERBILLED":
+                    text += (
+                        f" Other invoices bill {quantity['billed_on_other_invoices']},"
+                        f" so {quantity['billed_in_total']} in total."
+                    )
             parts.append(text)
     parts.append(
         "Human review is required before any further action."

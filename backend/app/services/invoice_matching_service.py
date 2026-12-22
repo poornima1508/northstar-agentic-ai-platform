@@ -37,6 +37,16 @@ def evaluate_invoice(invoice_id: str) -> dict:
                           AND gr.status = 'POSTED'
                     ), 0) AS received_quantity,
                     il.quantity_invoiced,
+                    COALESCE((
+                        SELECT SUM(other.quantity_invoiced)
+                        FROM supplier_invoice_lines other
+                        JOIN supplier_invoices si
+                          ON si.invoice_id = other.invoice_id
+                        WHERE other.po_id = pol.po_id
+                          AND other.po_line_id = pol.po_line_id
+                          AND other.invoice_id <> il.invoice_id
+                          AND si.status <> 'CANCELLED'
+                    ), 0) AS other_invoiced_quantity,
                     pol.unit_price AS po_unit_price,
                     il.unit_price AS invoice_unit_price
                 FROM supplier_invoice_lines il
@@ -61,6 +71,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
             po_quantity,
             received_quantity,
             invoiced_quantity,
+            other_invoiced_quantity,
             po_unit_price,
             invoice_unit_price,
         ) = row
@@ -69,6 +80,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
             po_quantity=po_quantity,
             received_quantity=received_quantity,
             invoiced_quantity=invoiced_quantity,
+            other_invoiced_quantity=other_invoiced_quantity,
             po_unit_price=po_unit_price,
             invoice_unit_price=invoice_unit_price,
         )

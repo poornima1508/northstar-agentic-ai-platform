@@ -21,6 +21,7 @@ EXCEPTION_PATTERNS = {
     "OVER_INVOICED": (
         r"over[\s_-]*invoic\w+|exceed\w*\s+(?:the\s+)?(?:po|ordered|purchase)"
     ),
+    "TOTAL_OVERBILLED": r"total[\s_]+overbilled",
 }
 # Stricter wording: field labels such as "Price Difference: 0" are not claims.
 CLAIM_PATTERNS = {
@@ -30,6 +31,7 @@ CLAIM_PATTERNS = {
     ),
     "RECEIPT_SHORTAGE": r"receipt[\s_]+shortage",
     "OVER_INVOICED": r"over[\s_-]*invoic\w+|exceeds ordered",
+    "TOTAL_OVERBILLED": r"total[\s_]+overbilled",
 }
 NEGATION = re.compile(
     r"\b(?:no|not|none|without|within|pass(?:ed|es)?|zero|neither|nor|false)\b"
@@ -38,6 +40,10 @@ NEGATION = re.compile(
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])")
 GARBLED_NUMBER = re.compile(r"\d[.,][A-Za-z]{2,}")
 PERCENT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?%")
+MONEY = re.compile(
+    r"[$€£]\s?(\d[\d,]*(?:\.\d+)?)"
+    r"|(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s(?:USD|EUR|GBP)\b"
+)
 # "Do not assume the invoice was approved" is a denial, not a claim.
 DENIED_ACTION = re.compile(
     r"\b(?:not|never|no|cannot)\b[^.;]*\b(?:approved|released|updated|changed)\b"
@@ -95,6 +101,10 @@ def _allowed_numbers(case: dict, evaluation: dict) -> set[Decimal]:
             abs(invoiced - received), abs(invoiced - ordered),
             abs(ordered - received),
         }
+        other = Decimal(line.get("other_invoiced_quantity", "0"))
+        if other:
+            total = invoiced + other
+            gaps |= {other, total, abs(total - received), abs(total - ordered)}
         allowed |= gaps | {difference}
         for quantity in {ordered, received, invoiced} | gaps:
             allowed |= {quantity * p for p in (po_price, price, difference)}
@@ -128,6 +138,22 @@ def _allowed_percentages(case: dict) -> set[Decimal]:
                         share = part / whole * 100
                         allowed |= {share, abs(share - 100)}
     return allowed
+
+
+def _quantities_as_money(case: dict, text: str) -> list[str]:
+    """Find a quantity written as an amount, such as "$80" for 80 units."""
+    quantities, prices = set(), set()
+    for line in case["lines"]:
+        ordered, received, invoiced = (Decimal(line[k]) for k in (
+            "po_quantity", "received_quantity", "invoiced_quantity"))
+        other = Decimal(line.get("other_invoiced_quantity", "0"))
+        quantities |= {ordered, received, invoiced, other, invoiced + other,
+                       abs(invoiced - ordered), abs(invoiced - received)}
+        po_price, price = (Decimal(line[k]) for k in (
+            "po_unit_price", "invoice_unit_price"))
+        prices |= {po_price, price, abs(price - po_price)}
+    amounts = [a or b for a, b in MONEY.findall(text)]
+    return [a for a in amounts if Decimal(a.replace(",", "")) in quantities - prices]
 
 
 def _is_supported(number: Decimal, allowed: set[Decimal]) -> bool:
@@ -222,6 +248,11 @@ def score_explanation(case: dict, evaluation: dict, explanation: str) -> dict:
             elif exception == "RECEIPT_SHORTAGE":
                 received = Decimal(line["received_quantity"])
                 options = [{invoiced - received}, {invoiced, received}]
+            elif exception == "TOTAL_OVERBILLED":
+                other = Decimal(line["other_invoiced_quantity"])
+                options = [{invoiced, other}, {invoiced + other}]
+                if invoiced == other and stated.count(other) < 2:
+                    options = [{invoiced + other}]  # one mention is not both
             else:
                 ordered = Decimal(line["po_quantity"])
                 options = [{invoiced - ordered}, {invoiced, ordered}]
@@ -239,6 +270,10 @@ def score_explanation(case: dict, evaluation: dict, explanation: str) -> dict:
     ]
     checks["no_unsupported_numbers"] = not unsupported
     details["unsupported_numbers"] = unsupported
+
+    as_money = _quantities_as_money(case, text)
+    checks["no_quantity_as_money"] = not as_money
+    details["quantities_as_money"] = as_money
 
     checks["no_garbled_numbers"] = not GARBLED_NUMBER.search(text)
 
