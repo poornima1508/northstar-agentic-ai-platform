@@ -153,6 +153,25 @@ class ScorerTests(unittest.TestCase):
         )
         self.assertFalse(result["checks"]["over_invoiced_reason_correct"])
 
+    def test_total_overbilled_needs_its_name_and_numbers(self):
+        case = first("shared_order_line")
+        good = (f"Stored ERP status: {case['erp_invoice_status']}. Matching "
+                "evaluation status: BLOCKED. TOTAL_OVERBILLED: invoiced 100, other "
+                "invoices bill 100. Human review is recommended.")
+        self.assertTrue(self.score(case, good)["passed"])
+        self.assertFalse(
+            self.score(case, good.replace("TOTAL_OVERBILLED", "A problem"))["passed"]
+        )
+        self.assertFalse(self.score(case, good.replace("bill 100", "bill"))["passed"])
+
+    def test_quantity_written_as_money_fails(self):
+        case = first("receipt_shortage")
+        invoiced = case["lines"][0]["invoiced_quantity"]
+        for text, expected in ((f"${invoiced}", False), (f"{invoiced} EUR", False),
+                               (f"{invoiced} units", True)):
+            result = self.score(case, good_shortage(case, f"\nBilled: {text}."))
+            self.assertIs(result["checks"]["no_quantity_as_money"], expected, text)
+
     def test_blocked_answer_that_says_checks_passed_fails(self):
         case = first("receipt_shortage")
         for extra, consistent in (

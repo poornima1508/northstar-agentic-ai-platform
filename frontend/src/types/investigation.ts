@@ -9,6 +9,7 @@ export type QuantityCheckStatus =
   | 'PASS'
   | 'OVER_INVOICED'
   | 'RECEIPT_SHORTAGE'
+  | 'TOTAL_OVERBILLED'
 
 export interface PriceCheck {
   po_unit_price: number
@@ -25,6 +26,8 @@ export interface QuantityCheck {
   po_quantity: number
   received_quantity: number
   invoiced_quantity: number
+  /** Billed for the same order line on other invoices. */
+  other_invoiced_quantity?: number
   missing_receipt_quantity: number
   exceeds_ordered: boolean
   exceeds_received: boolean
