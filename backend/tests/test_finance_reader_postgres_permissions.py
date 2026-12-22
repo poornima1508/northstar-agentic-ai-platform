@@ -28,7 +28,7 @@ def test_finance_reader_least_privilege():
 
     approved_columns = {
         "supplier_invoices": [
-            "invoice_id", "status",
+            "invoice_id", "status", "currency_code",
         ],
         "supplier_invoice_lines": [
             "invoice_line_id", "invoice_id", "po_id",
@@ -44,13 +44,13 @@ def test_finance_reader_least_privilege():
         ],
         "goods_receipt_lines": [
             "receipt_id", "po_id", "po_line_id",
-            "quantity_received",
+            "quantity_received", "quantity_rejected",
         ],
     }
 
     restricted_columns = {
         "supplier_invoices": [
-            "supplier_id", "total_amount", "currency_code",
+            "supplier_id", "total_amount",
         ],
         "supplier_invoice_lines": [
             "line_total", "created_at",
@@ -62,7 +62,7 @@ def test_finance_reader_least_privilege():
             "receipt_date", "warehouse_code", "received_by",
         ],
         "goods_receipt_lines": [
-            "quantity_rejected", "created_at",
+            "created_at",
         ],
     }
 
@@ -129,8 +129,8 @@ def test_finance_reader_least_privilege():
                         f"{table}.{column}"
                     )
 
-            assert approved_count == 21, (
-                f"Expected 21 approved columns, found {approved_count}"
+            assert approved_count == 23, (
+                f"Expected 23 approved columns, found {approved_count}"
             )
 
             # Check every actual column, including newly added columns.

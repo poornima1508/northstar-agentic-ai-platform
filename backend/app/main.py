@@ -387,6 +387,7 @@ async def run_invoice_investigation(
         "evaluation": result["evaluation"],
         "compliance_summary": result["compliance_summary"],
         "ai_explanation": result["ai_explanation"],
+        "explanation_source": result.get("explanation_source"),
         "model": result["model"],
         "read_only": result["read_only"],
         "audit_event_id": result["audit_event_id"],

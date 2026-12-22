@@ -2,6 +2,7 @@
 
 import os
 
+import httpx
 from ollama import Client, ResponseError
 
 
@@ -78,7 +79,7 @@ class LLMService:
                 think=False,
                 options={"temperature": 0},
             )
-        except (ResponseError, ConnectionError, TimeoutError, OSError) as exc:
+        except (ResponseError, httpx.HTTPError, OSError) as exc:
             raise LLMServiceError(
                 "Unable to generate a response from the local model."
             ) from exc
