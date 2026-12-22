@@ -1,7 +1,6 @@
 """Evidence-grounded finance investigation service."""
 
-import json
-
+from backend.app.services.explanation_guard import build_model_evidence
 from backend.app.services.invoice_matching_service import evaluate_invoice
 from backend.app.services.llm_service import LLMService
 
@@ -17,12 +16,8 @@ def investigate_invoice(invoice_id: str) -> dict:
     # Retrieve real ERP evidence through the existing matching service.
     evaluation = evaluate_invoice(invoice_id)
 
-    # Serialize structured evidence for the local language model.
-    evidence = json.dumps(
-        evaluation,
-        indent=2,
-        default=str,
-    )
+    # Supplier-written text is removed before the model sees the evidence.
+    evidence = build_model_evidence(evaluation)
 
     question = (
         f"Investigate invoice {invoice_id} using only the supplied "

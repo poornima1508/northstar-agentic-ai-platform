@@ -27,6 +27,7 @@ def record_investigation_audit(state: dict) -> dict:
             "erp_invoice_status": evaluation.get("erp_invoice_status"),
             "evaluation_status": evaluation.get("evaluation_status"),
             "model": state.get("model"),
+            "explanation_source": state.get("explanation_source"),
             "read_only": state.get("read_only", False),
         },
     )

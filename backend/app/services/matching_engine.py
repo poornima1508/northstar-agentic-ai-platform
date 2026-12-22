@@ -12,8 +12,8 @@ def check_price_variance(
     Returns the variance amount, percentage, and validation result.
     """
 
-    if po_unit_price <= 0:
-        raise ValueError("PO unit price must be greater than zero")
+    if po_unit_price < 0:
+        raise ValueError("PO unit price cannot be negative")
 
     if invoice_unit_price < 0:
         raise ValueError("Invoice unit price cannot be negative")
@@ -23,11 +23,15 @@ def check_price_variance(
 
     price_difference = invoice_unit_price - po_unit_price
 
-    variance_percent = (
-        price_difference / po_unit_price
-    ) * Decimal("100")
-
-    exceeds_tolerance = abs(variance_percent) > tolerance_percent
+    if po_unit_price == 0:
+        # A free item has no meaningful percentage: any charge is an exception.
+        variance_percent = Decimal("0") if price_difference == 0 else None
+        exceeds_tolerance = price_difference != 0
+    else:
+        variance_percent = (
+            price_difference / po_unit_price
+        ) * Decimal("100")
+        exceeds_tolerance = abs(variance_percent) > tolerance_percent
 
     return {
         "po_unit_price": po_unit_price,

@@ -10,7 +10,8 @@ def evaluate_invoice(invoice_id: str) -> dict:
     with closing(get_finance_reader_connection()) as conn, conn.transaction():
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT status FROM supplier_invoices WHERE invoice_id = %s",
+                "SELECT status, currency_code FROM supplier_invoices "
+                "WHERE invoice_id = %s",
                 (invoice_id,),
             )
             invoice_header = cur.fetchone()
@@ -18,7 +19,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
             if invoice_header is None:
                 raise ValueError(f"Invoice not found: {invoice_id}")
 
-            erp_invoice_status = invoice_header[0]
+            erp_invoice_status, currency_code = invoice_header
 
             cur.execute("""
                 SELECT
@@ -26,7 +27,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
                     pol.item_description,
                     pol.quantity_ordered,
                     COALESCE((
-                        SELECT SUM(grl.quantity_received)
+                        SELECT SUM(grl.quantity_received - grl.quantity_rejected)
                         FROM goods_receipt_lines grl
                         JOIN goods_receipts gr
                           ON gr.receipt_id = grl.receipt_id
@@ -90,6 +91,7 @@ def evaluate_invoice(invoice_id: str) -> dict:
     return {
         "invoice_id": invoice_id,
         "erp_invoice_status": erp_invoice_status,
+        "currency_code": currency_code,
         "evaluation_status": overall_status,
         "line_count": len(results),
         "lines": results,
