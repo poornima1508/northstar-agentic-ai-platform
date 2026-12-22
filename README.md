@@ -229,7 +229,7 @@ tests/                Additional approval executor integration test
 
 ## Local development
 
-**Prerequisites:** Python (the project has been developed with Python 3.14), Node.js/npm compatible with the checked-in Vite version, PostgreSQL, Keycloak, Ollama, and Podman or equivalent local container tooling. The repository does not currently include a verified one-command environment bootstrap; database migrations, roles, synthetic seed data, and Keycloak realm/client configuration must be prepared separately.
+**Prerequisites:** Python (the project has been developed with Python 3.14), Node.js/npm compatible with the checked-in Vite version, PostgreSQL, Keycloak, Ollama, and Podman or equivalent local container tooling. `scripts/setup_test_database.py` builds the test database, roles, and synthetic data on a new, empty PostgreSQL server. The Keycloak realm and client must still be prepared separately.
 
 ```bash
 # Clone your authorized copy of the repository, then from its root:
@@ -275,6 +275,8 @@ npx playwright test
 ```
 
 The repository includes tests for API authentication, JWT/RBAC, matching rules, approval workflows, separation of duties, rollback behavior, database permissions, audits, and frontend workspaces. It also contains explanation and safety evaluation modules under `backend/evaluations/`.
+
+**Continuous integration:** [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. It builds a temporary PostgreSQL database from the migrations, then runs the backend tests, the database permission tests, the 50,000-invoice matching check, and the frontend lint, build, unit, and browser tests. The AI evaluation is not part of CI, because it needs a local model; it is run by hand.
 
 Some integration tests require running local services and an isolated test database. Never run database-writing integration tests against production data.
 

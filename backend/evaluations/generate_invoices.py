@@ -202,6 +202,8 @@ def main():
           f"{time.perf_counter() - started:.1f}s")
     for example in report["examples"]:
         print("  example:", *example)
+    if totals["wrong"]:
+        raise SystemExit(1)  # so CI fails when the engine is wrong
 
 
 if __name__ == "__main__":
