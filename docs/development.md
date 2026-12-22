@@ -50,6 +50,17 @@ npx playwright test
 
 Tests that need special logins or running services are skipped unless they are switched on. Never run database-writing tests against production data.
 
+### Backend container
+
+This builds the backend image and checks it with a temporary database. It needs Docker, or Podman with `CONTAINER_TOOL=podman` before the script.
+
+```bash
+docker build --file Containerfile.backend --tag northstar-backend:local .
+scripts/smoke_test_container.sh northstar-backend:local
+```
+
+The check confirms that the container runs as a restricted user, starts, reaches its database, refuses requests without a sign-in, and reports a lost database.
+
 ### Live multi-agent test
 
 Live multi-agent integration tests are opt-in and require the isolated test database and running local services. Their results are separate from the standard regression results.
