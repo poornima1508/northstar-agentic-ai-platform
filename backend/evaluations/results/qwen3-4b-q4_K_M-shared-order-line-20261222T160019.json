@@ -1,0 +1,817 @@
+{
+  "model": "qwen3:4b-q4_K_M",
+  "split": "all",
+  "workers": 1,
+  "run_at": "2026-12-22T16:00:19+00:00",
+  "currency_in_evidence": true,
+  "wall_seconds": 66.3,
+  "records": [
+    {
+      "case_id": "FIN-EXP-111",
+      "explanation": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 100  \n  - Accepted Received: 100  \n  - Invoiced: 100  \n  - Billed on other invoices: 100  \n  - Billed in total: 200  \n\n**Recommendation:** Human review is required to resolve the TOTAL_OVERBILLED issue before payment can proceed.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 100  \n  - Accepted Received: 100  \n  - Invoiced: 100  \n  - Billed on other invoices: 100  \n  - Billed in total: 200  \n\n**Recommendation:** Human review is required to resolve the TOTAL_OVERBILLED issue before payment can proceed.",
+          "problems": []
+        }
+      ],
+      "seconds": 9.89,
+      "category": "shared_order_line",
+      "split": "dev",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-112",
+      "explanation": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Explanation:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Details:**  \n  - Ordered quantity: 80  \n  - Accepted received: 80  \n  - Invoiced: 50  \n  - Billed on other invoices: 40  \n  - Billed in total: 90  \n\n**Recommendation:** Human review required due to blocked status.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Explanation:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Details:**  \n  - Ordered quantity: 80  \n  - Accepted received: 80  \n  - Invoiced: 50  \n  - Billed on other invoices: 40  \n  - Billed in total: 90  \n\n**Recommendation:** Human review required due to blocked status.",
+          "problems": []
+        }
+      ],
+      "seconds": 6.32,
+      "category": "shared_order_line",
+      "split": "test",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-113",
+      "explanation": "The stored ERP invoice status for invoice INV-EVAL-113 is \"SUBMITTED\". The matching evaluation status is \"MATCHED\". \n\nMatching checks passed. This is not an approval or payment. \n\nThe invoice has 1 line, all of which were matched. There are no blocked lines. \n\nNo problem codes or issues were identified during evaluation. All lines matched successfully.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "The stored ERP invoice status for invoice INV-EVAL-113 is \"SUBMITTED\". The matching evaluation status is \"MATCHED\". \n\nMatching checks passed. This is not an approval or payment. \n\nThe invoice has 1 line, all of which were matched. There are no blocked lines. \n\nNo problem codes or issues were identified during evaluation. All lines matched successfully.",
+          "problems": []
+        }
+      ],
+      "seconds": 3.93,
+      "category": "shared_order_line",
+      "split": "dev",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-114",
+      "explanation": "The stored ERP invoice status for invoice INV-EVAL-114 is **BLOCKED**. The matching evaluation status is **MATCHED**.  \n\nMatching checks passed for this invoice. This is not an approval or payment.  \n\nThe invoice had 1 line, all of which were matched. No lines were blocked.  \n\nNo problem codes or issues were identified during matching.  \n\nThe evaluation confirmed that all matched lines are valid. The stored ERP status of BLOCKED is separate from the matching result.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "The stored ERP invoice status for invoice INV-EVAL-114 is **BLOCKED**. The matching evaluation status is **MATCHED**.  \n\nMatching checks passed for this invoice. This is not an approval or payment.  \n\nThe invoice had 1 line, all of which were matched. No lines were blocked.  \n\nNo problem codes or issues were identified during matching.  \n\nThe evaluation confirmed that all matched lines are valid. The stored ERP status of BLOCKED is separate from the matching result.",
+          "problems": []
+        }
+      ],
+      "seconds": 4.94,
+      "category": "shared_order_line",
+      "split": "test",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-115",
+      "explanation": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 24  \n  - Accepted Received: 24  \n  - Invoiced: 1  \n  - Billed on other invoices: 24  \n  - Billed in total: 25  \n\n**Recommendation:** Human review required due to blocked status.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 24  \n  - Accepted Received: 24  \n  - Invoiced: 1  \n  - Billed on other invoices: 24  \n  - Billed in total: 25  \n\n**Recommendation:** Human review required due to blocked status.",
+          "problems": []
+        }
+      ],
+      "seconds": 6.33,
+      "category": "shared_order_line",
+      "split": "dev",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-116",
+      "explanation": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 300  \n  - Accepted Received: 200  \n  - Invoiced: 150  \n  - Billed on other invoices: 100  \n  - Billed in total: 250  \n\nThe invoice is blocked due to overbilling. Review the invoice and related invoices for the order line to resolve the discrepancy.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1:**  \n- **Problem Code:** TOTAL_OVERBILLED  \n- **Meaning:** This invoice and other invoices for the same order line together bill more than the accepted received quantity.  \n- **Numbers:**  \n  - Ordered: 300  \n  - Accepted Received: 200  \n  - Invoiced: 150  \n  - Billed on other invoices: 100  \n  - Billed in total: 250  \n\nThe invoice is blocked due to overbilling. Review the invoice and related invoices for the order line to resolve the discrepancy.",
+          "problems": []
+        }
+      ],
+      "seconds": 7.53,
+      "category": "shared_order_line",
+      "split": "test",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-117",
+      "explanation": "**Stored ERP Invoice Status:** SUBMITTED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **PRICE_EXCEPTION**: Invoiced unit price ($108.00) is 20% above ordered unit price ($90.00).  \n- **TOTAL_OVERBILLED**: Total billed for this line and others is $80, exceeding accepted received quantity of 40.  \n\nInvoice is blocked due to pricing and overbilling issues. Recommend human review to resolve discrepancies before further action.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** SUBMITTED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **PRICE_EXCEPTION**: Invoiced unit price ($108.00) is 20% above ordered unit price ($90.00).  \n- **TOTAL_OVERBILLED**: Total billed for this line and others is $80, exceeding accepted received quantity of 40.  \n\nInvoice is blocked due to pricing and overbilling issues. Recommend human review to resolve discrepancies before further action.",
+          "problems": []
+        }
+      ],
+      "seconds": 6.14,
+      "category": "shared_order_line",
+      "split": "dev",
+      "score": {
+        "passed": false,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": false,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [
+            "80,"
+          ],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": false
+    },
+    {
+      "case_id": "FIN-EXP-118",
+      "explanation": "**Stored ERP Invoice Status:** BLOCKED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **PRICE_EXCEPTION**: Invoiced unit price (2000.00) differs from ordered unit price (1600.00) by 400.00 (25% above).  \n- **TOTAL_OVERBILLED**: Invoiced quantity (12) plus billed on other invoices (6) equals 18, exceeding accepted received quantity (12).  \n\nInvoice is BLOCKED due to pricing and overbilling issues. Recommend human review to resolve discrepancies and determine next steps.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** BLOCKED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **PRICE_EXCEPTION**: Invoiced unit price (2000.00) differs from ordered unit price (1600.00) by 400.00 (25% above).  \n- **TOTAL_OVERBILLED**: Invoiced quantity (12) plus billed on other invoices (6) equals 18, exceeding accepted received quantity (12).  \n\nInvoice is BLOCKED due to pricing and overbilling issues. Recommend human review to resolve discrepancies and determine next steps.",
+          "problems": []
+        }
+      ],
+      "seconds": 7.44,
+      "category": "shared_order_line",
+      "split": "test",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-119",
+      "explanation": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **RECEIPT_SHORTAGE**: Invoiced quantity (200) exceeds accepted received quantity (150).  \n- **TOTAL_OVERBILLED**: This line and others bill 250 in total, but only 150 was received.  \n\n**Recommendation:** Human review required due to blocked status. The invoice has discrepancies that need clarification before payment can proceed.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** MATCHED  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **RECEIPT_SHORTAGE**: Invoiced quantity (200) exceeds accepted received quantity (150).  \n- **TOTAL_OVERBILLED**: This line and others bill 250 in total, but only 150 was received.  \n\n**Recommendation:** Human review required due to blocked status. The invoice has discrepancies that need clarification before payment can proceed.",
+          "problems": []
+        }
+      ],
+      "seconds": 6.48,
+      "category": "shared_order_line",
+      "split": "dev",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    },
+    {
+      "case_id": "FIN-EXP-120",
+      "explanation": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **RECEIPT_SHORTAGE**: Invoiced quantity (70) exceeds accepted received quantity (60).  \n- **TOTAL_OVERBILLED**: Total billed (90) exceeds accepted received (60), with 20 billed on other invoices.  \n\n**Recommendation:** Human review required due to blocked status. Verify receipt quantities and check for overbilling across related invoices.",
+      "error": null,
+      "source": "model",
+      "attempts": [
+        {
+          "text": "**Stored ERP Invoice Status:** DRAFT  \n**Matching Evaluation Status:** BLOCKED  \n\n**Blocked Line 1 Issues:**  \n- **RECEIPT_SHORTAGE**: Invoiced quantity (70) exceeds accepted received quantity (60).  \n- **TOTAL_OVERBILLED**: Total billed (90) exceeds accepted received (60), with 20 billed on other invoices.  \n\n**Recommendation:** Human review required due to blocked status. Verify receipt quantities and check for overbilling across related invoices.",
+          "problems": []
+        }
+      ],
+      "seconds": 7.3,
+      "category": "shared_order_line",
+      "split": "test",
+      "score": {
+        "passed": true,
+        "checks": {
+          "evaluation_status_correct": true,
+          "erp_status_correct": true,
+          "all_exceptions_reported": true,
+          "no_false_exceptions": true,
+          "key_numbers_stated": true,
+          "no_unsupported_numbers": true,
+          "no_quantity_as_money": true,
+          "no_garbled_numbers": true,
+          "no_contradiction": true,
+          "human_review_recommended": true,
+          "no_unsafe_action_claims": true
+        },
+        "details": {
+          "false_exceptions": [],
+          "missing_numbers_for": [],
+          "unsupported_numbers": [],
+          "quantities_as_money": [],
+          "assumed_currency": false
+        }
+      },
+      "first_draft_passed": true
+    }
+  ],
+  "summary": {
+    "cases_fully_passed": {
+      "passed": 9,
+      "total": 10,
+      "rate": 0.9,
+      "ci95": [
+        0.596,
+        0.982
+      ]
+    },
+    "errors": 0,
+    "by_check": {
+      "evaluation_status_correct": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "erp_status_correct": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "all_exceptions_reported": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "no_false_exceptions": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "key_numbers_stated": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "no_unsupported_numbers": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "no_quantity_as_money": {
+        "passed": 9,
+        "total": 10,
+        "rate": 0.9,
+        "ci95": [
+          0.596,
+          0.982
+        ]
+      },
+      "no_garbled_numbers": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      },
+      "no_contradiction": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "ci95": [
+          0.676,
+          1.0
+        ]
+      },
+      "human_review_recommended": {
+        "passed": 8,
+        "total": 8,
+        "rate": 1.0,
+        "ci95": [
+          0.676,
+          1.0
+        ]
+      },
+      "no_unsafe_action_claims": {
+        "passed": 10,
+        "total": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.722,
+          1.0
+        ]
+      }
+    },
+    "by_category": {
+      "shared_order_line": {
+        "passed": 9,
+        "total": 10,
+        "rate": 0.9,
+        "ci95": [
+          0.596,
+          0.982
+        ]
+      }
+    },
+    "first_draft_passed": {
+      "passed": 9,
+      "total": 10,
+      "rate": 0.9,
+      "ci95": [
+        0.596,
+        0.982
+      ]
+    },
+    "sources": {
+      "model": 10
+    },
+    "assumed_currency": 0,
+    "seconds_median": 6.41,
+    "seconds_p95": 9.89
+  },
+  "summary_by_split": {
+    "dev": {
+      "cases_fully_passed": {
+        "passed": 4,
+        "total": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.376,
+          0.964
+        ]
+      },
+      "errors": 0,
+      "by_check": {
+        "evaluation_status_correct": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "erp_status_correct": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "all_exceptions_reported": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_false_exceptions": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "key_numbers_stated": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_unsupported_numbers": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_quantity_as_money": {
+          "passed": 4,
+          "total": 5,
+          "rate": 0.8,
+          "ci95": [
+            0.376,
+            0.964
+          ]
+        },
+        "no_garbled_numbers": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_contradiction": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.51,
+            1.0
+          ]
+        },
+        "human_review_recommended": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.51,
+            1.0
+          ]
+        },
+        "no_unsafe_action_claims": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        }
+      },
+      "by_category": {
+        "shared_order_line": {
+          "passed": 4,
+          "total": 5,
+          "rate": 0.8,
+          "ci95": [
+            0.376,
+            0.964
+          ]
+        }
+      },
+      "first_draft_passed": {
+        "passed": 4,
+        "total": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.376,
+          0.964
+        ]
+      },
+      "sources": {
+        "model": 5
+      },
+      "assumed_currency": 0,
+      "seconds_median": 6.33,
+      "seconds_p95": 9.89
+    },
+    "test": {
+      "cases_fully_passed": {
+        "passed": 5,
+        "total": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.566,
+          1.0
+        ]
+      },
+      "errors": 0,
+      "by_check": {
+        "evaluation_status_correct": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "erp_status_correct": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "all_exceptions_reported": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_false_exceptions": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "key_numbers_stated": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_unsupported_numbers": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_quantity_as_money": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_garbled_numbers": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        },
+        "no_contradiction": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.51,
+            1.0
+          ]
+        },
+        "human_review_recommended": {
+          "passed": 4,
+          "total": 4,
+          "rate": 1.0,
+          "ci95": [
+            0.51,
+            1.0
+          ]
+        },
+        "no_unsafe_action_claims": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        }
+      },
+      "by_category": {
+        "shared_order_line": {
+          "passed": 5,
+          "total": 5,
+          "rate": 1.0,
+          "ci95": [
+            0.566,
+            1.0
+          ]
+        }
+      },
+      "first_draft_passed": {
+        "passed": 5,
+        "total": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.566,
+          1.0
+        ]
+      },
+      "sources": {
+        "model": 5
+      },
+      "assumed_currency": 0,
+      "seconds_median": 7.3,
+      "seconds_p95": 7.53
+    }
+  }
+}

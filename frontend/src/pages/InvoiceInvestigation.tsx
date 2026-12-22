@@ -347,6 +347,14 @@ export default function InvoiceInvestigation({
                       </div>
                       <div>
                         <p className="text-slate-500">
+                          Billed on Other Invoices
+                        </p>
+                        <p className="font-medium text-slate-900">
+                          {line.quantity_check.other_invoiced_quantity ?? 0}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-500">
                           Missing Receipt Quantity
                         </p>
                         <p className="font-medium text-slate-900">

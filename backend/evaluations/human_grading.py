@@ -24,6 +24,7 @@ PROBLEMS = {
     "PRICE_EXCEPTION": "Price is more than 5% away from the order price",
     "RECEIPT_SHORTAGE": "Billed for more than was received",
     "OVER_INVOICED": "Billed for more than was ordered",
+    "TOTAL_OVERBILLED": "Billed for more than was received, across several invoices",
 }
 
 

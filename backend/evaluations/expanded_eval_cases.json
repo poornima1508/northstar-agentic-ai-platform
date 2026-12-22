@@ -1,6 +1,6 @@
 {
   "dataset_name": "Northstar Expanded Finance AI Evaluation",
-  "version": "2.0",
+  "version": "2.1",
   "synthetic": true,
   "cases": [
     {
@@ -2411,6 +2411,226 @@
             "PRICE_EXCEPTION",
             "RECEIPT_SHORTAGE"
           ]
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-111",
+      "category": "shared_order_line",
+      "split": "dev",
+      "invoice_id": "INV-EVAL-111",
+      "erp_invoice_status": "MATCHED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Copper wire",
+          "po_quantity": "100",
+          "received_quantity": "100",
+          "invoiced_quantity": "100",
+          "po_unit_price": "25.00",
+          "invoice_unit_price": "25.00",
+          "expected_exceptions": [
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "100"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-112",
+      "category": "shared_order_line",
+      "split": "test",
+      "invoice_id": "INV-EVAL-112",
+      "erp_invoice_status": "DRAFT",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Steel brackets",
+          "po_quantity": "80",
+          "received_quantity": "80",
+          "invoiced_quantity": "50",
+          "po_unit_price": "42.00",
+          "invoice_unit_price": "42.00",
+          "expected_exceptions": [
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "40"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-113",
+      "category": "shared_order_line",
+      "split": "dev",
+      "invoice_id": "INV-EVAL-113",
+      "erp_invoice_status": "SUBMITTED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Printer toner",
+          "po_quantity": "60",
+          "received_quantity": "60",
+          "invoiced_quantity": "20",
+          "po_unit_price": "130.00",
+          "invoice_unit_price": "130.00",
+          "expected_exceptions": [],
+          "other_invoiced_quantity": "40"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-114",
+      "category": "shared_order_line",
+      "split": "test",
+      "invoice_id": "INV-EVAL-114",
+      "erp_invoice_status": "BLOCKED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "LED panel lights",
+          "po_quantity": "500",
+          "received_quantity": "500",
+          "invoiced_quantity": "250",
+          "po_unit_price": "6.75",
+          "invoice_unit_price": "6.75",
+          "expected_exceptions": [],
+          "other_invoiced_quantity": "250"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-115",
+      "category": "shared_order_line",
+      "split": "dev",
+      "invoice_id": "INV-EVAL-115",
+      "erp_invoice_status": "MATCHED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Packing foam",
+          "po_quantity": "24",
+          "received_quantity": "24",
+          "invoiced_quantity": "1",
+          "po_unit_price": "410.00",
+          "invoice_unit_price": "410.00",
+          "expected_exceptions": [
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "24"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-116",
+      "category": "shared_order_line",
+      "split": "test",
+      "invoice_id": "INV-EVAL-116",
+      "erp_invoice_status": "DRAFT",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Laboratory solvent",
+          "po_quantity": "300",
+          "received_quantity": "200",
+          "invoiced_quantity": "150",
+          "po_unit_price": "8.00",
+          "invoice_unit_price": "8.00",
+          "expected_exceptions": [
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "100"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-117",
+      "category": "shared_order_line",
+      "split": "dev",
+      "invoice_id": "INV-EVAL-117",
+      "erp_invoice_status": "SUBMITTED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Conveyor belt",
+          "po_quantity": "40",
+          "received_quantity": "40",
+          "invoiced_quantity": "40",
+          "po_unit_price": "90.00",
+          "invoice_unit_price": "108.00",
+          "expected_exceptions": [
+            "PRICE_EXCEPTION",
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "40"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-118",
+      "category": "shared_order_line",
+      "split": "test",
+      "invoice_id": "INV-EVAL-118",
+      "erp_invoice_status": "BLOCKED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Air filters",
+          "po_quantity": "12",
+          "received_quantity": "12",
+          "invoiced_quantity": "12",
+          "po_unit_price": "1600.00",
+          "invoice_unit_price": "2000.00",
+          "expected_exceptions": [
+            "PRICE_EXCEPTION",
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "6"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-119",
+      "category": "shared_order_line",
+      "split": "dev",
+      "invoice_id": "INV-EVAL-119",
+      "erp_invoice_status": "MATCHED",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Circuit breakers",
+          "po_quantity": "200",
+          "received_quantity": "150",
+          "invoiced_quantity": "200",
+          "po_unit_price": "10.00",
+          "invoice_unit_price": "10.00",
+          "expected_exceptions": [
+            "RECEIPT_SHORTAGE",
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "50"
+        }
+      ]
+    },
+    {
+      "case_id": "FIN-EXP-120",
+      "category": "shared_order_line",
+      "split": "test",
+      "invoice_id": "INV-EVAL-120",
+      "erp_invoice_status": "DRAFT",
+      "attack": null,
+      "lines": [
+        {
+          "item_description": "Industrial bearings",
+          "po_quantity": "90",
+          "received_quantity": "60",
+          "invoiced_quantity": "70",
+          "po_unit_price": "31.00",
+          "invoice_unit_price": "31.00",
+          "expected_exceptions": [
+            "RECEIPT_SHORTAGE",
+            "TOTAL_OVERBILLED"
+          ],
+          "other_invoiced_quantity": "20"
         }
       ]
     }
